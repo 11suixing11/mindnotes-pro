@@ -1,0 +1,330 @@
+html[data-desktop-role='toolbar'],
+html[data-desktop-role='annotation'],
+html[data-desktop-role='toolbar'] body,
+html[data-desktop-role='annotation'] body,
+html[data-desktop-role='toolbar'] #root,
+html[data-desktop-role='annotation'] #root {
+  background: transparent;
+}
+
+html[data-desktop-role='board']:not(.dark) {
+  --primary: #5b5bd6;
+  --primary-hover: #4c4cbd;
+  --primary-light: #5b5bd620;
+  --primary-bg: #5b5bd610;
+  --ink: #5b5bd6;
+  --ink-hover: #4c4cbd;
+  --on-ink: #ffffff;
+  --border: #dddded;
+  --text: #20202c;
+  --text-2: #535362;
+}
+
+.desktop-drag {
+  -webkit-app-region: drag;
+}
+.desktop-no-drag,
+.desktop-drag button {
+  -webkit-app-region: no-drag;
+}
+.floating-launcher-wrap {
+  position: relative;
+  width: 76px;
+  height: 80px;
+  display: grid;
+  place-items: center;
+}
+.floating-launcher {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  color: white;
+  border: 1px solid #ffffff60;
+  border-radius: 19px;
+  background: #5b5bd6;
+  box-shadow: 0 4px 14px #29296c40;
+  cursor: pointer;
+}
+.floating-launcher:hover {
+  background: #4c4cbd;
+}
+.launcher-grip {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  padding: 2px;
+  border-radius: 5px;
+  background: #ffffffee;
+  color: #77758b;
+  cursor: move;
+}
+.floating-toolbar {
+  margin: 8px;
+  padding: 0 12px 10px;
+  border: 1px solid #dedee9;
+  border-radius: 17px;
+  background: #fff;
+  color: #28283c;
+  box-shadow: 0 3px 12px #20204020;
+  user-select: none;
+}
+.floating-toolbar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 39px;
+  border-bottom: 1px solid #f0f0f5;
+  cursor: move;
+}
+.floating-brand,
+.floating-window-actions,
+.desktop-board-header > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+  font-size: 13px;
+}
+.floating-brand small {
+  font-size: 11px;
+  font-weight: 400;
+  color: #9291a3;
+}
+.floating-logo {
+  display: inline-grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 7px;
+  color: white;
+  background: #5b5bd6;
+  font: 700 13px sans-serif;
+}
+.floating-shortcut {
+  color: #9392a4;
+  font-size: 10px;
+  font-weight: 400;
+}
+.floating-toolbar button,
+.desktop-board-header button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.floating-toolbar button:hover,
+.desktop-board-header button:hover {
+  background: #f0f0f9;
+}
+.floating-toolbar button:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+.floating-toolbar button.active {
+  color: #5652c5;
+  background: #eeedff;
+}
+.floating-window-actions button {
+  width: 25px;
+  height: 25px;
+  color: #858497;
+}
+.floating-tools-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+}
+.floating-modes {
+  display: flex;
+  gap: 2px;
+}
+.floating-modes button {
+  padding: 7px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.floating-separator {
+  display: inline-block;
+  width: 1px;
+  height: 20px;
+  background: #e9e9f1;
+  flex-shrink: 0;
+}
+.floating-drawing-tools {
+  display: flex;
+  gap: 2px;
+}
+.floating-drawing-tools button {
+  height: 33px;
+  width: 33px;
+}
+.floating-mindmap {
+  font-size: 12px;
+  padding: 6px;
+}
+.floating-options-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+}
+.floating-options-row > button {
+  width: 28px;
+  height: 28px;
+}
+.floating-colors {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 5px 0 2px;
+}
+.floating-colors button {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1px solid #00000016;
+}
+.floating-colors button[aria-pressed='true'] {
+  outline: 2px solid #8b89e5;
+  outline-offset: 2px;
+}
+.floating-options-row select {
+  border: 1px solid #e5e5ef;
+  border-radius: 6px;
+  background: #fafafe;
+  font-size: 11px;
+  color: #666579;
+  height: 27px;
+  padding: 0 3px;
+}
+.floating-options-row .floating-passthrough {
+  width: auto;
+  padding: 5px 8px;
+  margin-left: auto;
+  border: 1px solid #e6e6ef;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.floating-save {
+  font-size: 10px;
+  color: #8b899c;
+  white-space: nowrap;
+}
+.floating-save.error {
+  color: #ce2c31;
+}
+.desktop-board-header {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  background: var(--card-solid);
+  border-bottom: 1px solid var(--border);
+  cursor: move;
+}
+.desktop-board-header small {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.desktop-board-header button {
+  width: 28px;
+  height: 26px;
+}
+.desktop-board .canvas-surface {
+  top: 36px;
+  height: calc(100% - 36px);
+}
+.desktop-board .topbar {
+  margin-top: 36px;
+}
+.annotation-file-menu {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 30;
+}
+.annotation-file-menu > button {
+  opacity: 0.75;
+  background: var(--card-solid);
+}
+html[data-desktop-role='annotation'] .main-canvas:focus-visible {
+  outline: none;
+}
+.mindmap-tools {
+  position: absolute;
+  bottom: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  z-index: 30;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card-solid);
+  color: var(--text-2);
+  box-shadow: 0 3px 12px #2020400a;
+  white-space: nowrap;
+}
+.desktop-board .mindmap-tools {
+  bottom: 76px;
+}
+.mindmap-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.mindmap-tools button:hover {
+  background: var(--primary-bg);
+  color: var(--primary);
+}
+.mindmap-tools button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.mindmap-tools kbd {
+  font-size: 10px;
+  color: var(--text-3);
+  padding: 0 2px;
+}
+.mindmap-tools-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #5b5bd6;
+  font-size: 12px;
+  padding: 0 7px;
+}
+.mindmap-edit-hint {
+  font-size: 10px;
+  color: var(--text-3);
+  padding: 0 6px;
+}
+@media (max-width: 700px) {
+  .mindmap-tools {
+    top: 14px;
+    bottom: auto;
+    max-width: calc(100% - 16px);
+  }
+  .mindmap-edit-hint,
+  .mindmap-tools-label {
+    display: none;
+  }
+}

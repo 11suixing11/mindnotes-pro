@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/icons/icon-192x192.png" width="88" alt="MindNotes Pro 图标" />
   <h1>MindNotes Pro</h1>
-  <p><strong>用于绘图、可编辑模板和可迁移导出的本地优先白板。</strong></p>
+  <p><strong>随时呼出的桌面悬浮白板，支持屏幕批注、自由绘图和思维导图。</strong></p>
   <p>不要求账号，不依赖云端工作区，不分析画布内容。打开就能画。</p>
   <p>
     <a href="https://11suixing11.github.io/mindnotes-pro"><strong>打开在线版</strong></a>
@@ -19,10 +19,39 @@
 </div>
 
 <p align="center">
-  <img src=".github/mindnotes-pro-v5.png" width="900" alt="MindNotes Pro v5 画布中选中的可编辑流程图" />
+  <img src=".github/floating-toolbar.png" width="700" alt="包含屏幕批注、白板、绘图与思维导图入口的悬浮工具栏" />
 </p>
 
-## v5 现在能可靠完成什么
+<p align="center">
+  <img src=".github/mindmap-board.png" width="900" alt="独立桌面白板中的可编辑思维导图与主题操作条" />
+</p>
+
+## 桌面悬浮白板
+
+桌面端启动后显示一个置顶悬浮按钮，点击展开工具栏。拖动工具栏标题区域或悬浮按钮右下角的拖动柄可以移动位置。
+
+- **屏幕批注**：在当前显示器上使用透明画布书写，底下的网页、课件或 IDE 保持可见。
+- **操作桌面**：笔迹继续显示，鼠标穿过批注层操作下方软件；点击“继续批注”恢复书写。
+- **独立白板**：打开可调整大小的置顶白板，使用完整的绘图、模板、图层和导出工具。
+- **思维导图**：创建中心主题，选中主题后按 `Tab` 添加子主题、按 `Enter` 添加同级主题；双击修改文字，点击“整理”重新排列分支。
+- **收起与退出**：`Ctrl+Alt+W` 呼出/收起；`Ctrl+Alt+D` 切换批注层的鼠标穿透。白板内无弹窗、未编辑文字时也可按 `Esc` 收起。托盘菜单可打开白板、批注或退出。
+
+屏幕批注和独立白板使用不同的 Electron 存储会话，各自保存笔迹、撤销历史和恢复草稿。切换模式不会覆盖另一边的内容，正常退出前会尝试提交当前文字与保存画板。导出的是白板/批注内容，不会截取下方软件的画面。
+
+这版借鉴 Excalidraw 的自由画布和对象编辑方式、XMind 的主题/分支操作；目前导图使用向右树形布局，不支持 `.xmind` 文件和折叠分支。屏幕批注覆盖进入该模式时鼠标所在的显示器，多显示器同时批注、激光笔和截图批注尚未实现。
+
+上述悬浮工作区与思维导图属于尚未发布的开发预览，已发布版本仍为 5.1.2。
+
+```bash
+npm ci --include=dev
+npm run dev:desktop
+```
+
+Windows 构建：`npm run build:desktop`。浏览器版仍可使用绘图和导图；桌面置顶和鼠标穿透由 Electron 提供。
+
+Windows 原生冒烟检查可运行 `npm run test:desktop`，会使用项目 `temp/desktop-qa/` 下的独立测试资料目录，创建测试窗口并短暂移动鼠标验证穿透，结束后恢复鼠标位置。报告和截图保存在同目录，不读取日常白板数据。Node 26 下运行单元测试时，可通过环境变量 `NODE_OPTIONS=--no-experimental-webstorage` 避开原生 Web Storage 与 jsdom 的冲突；React 测试应使用 `NODE_ENV=test`。
+
+## v5 现在能完成什么
 
 MindNotes Pro 首次打开就是一张可以直接使用的空白画布。v5 的目标不是继续堆演示功能，而是把少量核心流程做完整。
 
@@ -34,7 +63,7 @@ MindNotes Pro 首次打开就是一张可以直接使用的空白画布。v5 的
 | 模板     | 5 个内置可编辑模板，也可以把当前内容保存为自定义模板                               |
 | 持久化   | 当前画板自动保存到 IndexedDB；偏好与自定义模板保存在本地                           |
 | 导入导出 | 按完整内容导出 PNG、JPEG、PDF、SVG；严格 v5 JSON 备份；兼容导入 v4、v3 和旧版 JSON |
-| 运行方式 | 响应式 Web 应用、可离线安装的 PWA，以及启用沙箱的 Electron 桌面壳                  |
+| 运行方式 | Web / 离线 PWA；Electron 悬浮工具栏、透明屏幕批注和独立白板                        |
 
 ## “本地优先”的实际含义
 
@@ -68,6 +97,7 @@ Vite 默认运行在 [http://localhost:3000](http://localhost:3000)。
 | `npm run test:run`      | 执行一次 Vitest 测试套件                      |
 | `npm run test:coverage` | 执行单元与集成测试并检查覆盖率阈值            |
 | `npm run test:e2e`      | 构建应用并运行 Chromium 关键用户流程          |
+| `npm run test:desktop`  | 构建并验证 Windows 原生悬浮窗口流程           |
 | `npm run lint`          | 对应用源码执行 ESLint                         |
 | `npm run check`         | 执行 lint、测试、Web 构建和 Electron 类型检查 |
 | `npm run dev:desktop`   | 同时启动 Vite 与 Electron 桌面壳              |
@@ -115,7 +145,8 @@ src/
 └── templates/     内置与自定义可编辑模板
 
 electron/
-└── main.mts       最小化、启用沙箱的桌面壳
+├── main.mts       悬浮工具栏、屏幕批注、独立白板、托盘和快捷键
+└── preload.cts    启用沙箱的受限桌面通信桥
 
 e2e/               Playwright 关键用户流程
 ```

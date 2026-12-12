@@ -4,7 +4,7 @@ This document defines the current ownership boundaries. Update it when persisted
 
 ## Runtime shape
 
-MindNotes Pro is a local-first React whiteboard with a PWA runtime and a minimal Electron shell.
+MindNotes Pro is a local-first React whiteboard with a PWA runtime and a floating Electron desktop workspace.
 
 ```text
 src/
@@ -19,7 +19,8 @@ src/
 └── main.tsx       Web entry
 
 electron/
-└── main.mts       Sandboxed desktop shell entry
+├── main.mts       Native floating-window lifecycle, tray, and shortcut entry
+└── preload.cts    Sandboxed CommonJS preload with an allowlisted IPC bridge
 
 e2e/               Playwright tests for critical user journeys
 ```
@@ -73,6 +74,7 @@ Owns dependency-free document concepts and deterministic transforms.
 - `geometry.ts` contains bounds, element transforms, and dependency-free distance primitives.
 - `arrangement.ts` contains alignment and distribution algorithms.
 - `viewport.ts` contains dependency-free screen-pan transforms consumed by view state.
+- `mindmap.ts` derives editable topics and relationships from standard grouped shapes, text, and bound lines, and lays out a selected tree. No new persisted element schema is introduced.
 - Core modules must not import Zustand, React, browser APIs, persistence, or rendering code.
 
 ### `src/canvas`
@@ -143,9 +145,15 @@ Owns reusable editable canvas content.
 
 ### `electron`
 
-Owns desktop shell behavior only.
+Owns native floating-window behavior and restricted renderer communication.
 
-- The shell loads the built web app from `dist`.
+- Three sandboxed windows load the same built application: `toolbar`, `board`, and `annotation`. The preload identifies the role using a main-process argument; browser URLs cannot enable desktop privileges.
+- `src/application/ports/desktopBridge.d.ts` is the shared type-only contract. `preload.cts` exposes named commands and subscriptions, never arbitrary IPC or Node.js APIs. Main validates sender ownership and payloads.
+- The transparent annotation window uses the persistent `mindnotes-screen-annotations` partition. Its IndexedDB, local storage, migrations, recovery drafts, and history are isolated from the board's default session. The toolbar never initializes a document.
+- Only the annotation window switches mouse passthrough. The floating toolbar remains a separate interactive topmost window. Ctrl+Alt+W and the tray remain recovery paths if the drawing window is hidden.
+- Collapse, mode switches, and normal quit request a renderer save checkpoint. A synchronous recovery draft protects pending content while the main process waits for the IndexedDB save acknowledgement, bounded by a timeout.
+- `src/components/desktop` owns renderer controls and IPC-to-canvas coordination. `src/components/mindmap` coordinates standard Store mutations; the pure topic geometry stays in core.
+- Transparent rendering omits paper backgrounds, background images, decorative grids, and the zoom watermark. Visual exports reuse the existing drawing exporters and do not capture the underlying screen.
 - Keep `nodeIntegration` disabled, context isolation and sandboxing enabled.
 - Open external URLs through the system browser and deny unexpected window creation.
 - Shared whiteboard behavior stays in `src`.
@@ -176,5 +184,7 @@ For user-facing workflows, also run:
 ```bash
 npm run test:e2e
 ```
+
+Floating-window changes additionally need `npm run test:desktop` on Windows. This native smoke test uses an isolated user-data profile and actual Windows hit tests and mouse events to verify toolbar stacking, annotation capture and passthrough, independent content persistence, collapse, and restart recovery. It briefly moves the pointer and restores its position. Reports and screenshots live in ignored `temp/desktop-qa/`.
 
 Architecture-only changes still need regression tests when code moves across an ownership boundary.

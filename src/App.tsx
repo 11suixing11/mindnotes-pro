@@ -14,6 +14,9 @@ import { AppStatusBar } from './components/app/AppStatusBar'
 import { useAppLifecycle } from './components/app/useAppLifecycle'
 import { useMermaidPaste } from './components/app/useMermaidPaste'
 import FirstUseNotice from './components/app/FirstUseNotice'
+import { DesktopBoardHeader } from './components/desktop/FloatingToolbar'
+import { useDesktopCanvas } from './components/desktop/useDesktopCanvas'
+import MindmapTools from './components/mindmap/MindmapTools'
 
 export default function App() {
   const mainContentRef = useRef<HTMLElement>(null)
@@ -25,6 +28,9 @@ export default function App() {
   const handleShortcutsClose = useCallback(() => setShortcutsOpen(false), [])
   const { canInstall, installApp } = useAppLifecycle(handleShortcutsToggle)
   useMermaidPaste()
+  useDesktopCanvas()
+  const desktopRole = window.mindnotesDesktop?.role
+  const annotation = desktopRole === 'annotation'
 
   if (!loaded) {
     return <LoadingScreen />
@@ -48,7 +54,10 @@ export default function App() {
       >
         跳到画布
       </a>
-      <div className="app-shell" style={{ background: bgColor }}>
+      <div
+        className={`app-shell ${desktopRole === 'board' ? 'desktop-board' : ''}`}
+        style={{ background: annotation ? 'transparent' : bgColor }}
+      >
         <main
           ref={mainContentRef}
           tabIndex={-1}
@@ -58,15 +67,19 @@ export default function App() {
           <h1 id="workspace-title" className="sr-only">
             MindNotes Pro 画板
           </h1>
-          <Canvas />
-          <Toolbar canInstall={canInstall} onInstall={() => void installApp()} />
-          <div className="layers-dock">
-            <LayersPanel />
-          </div>
+          {desktopRole === 'board' && <DesktopBoardHeader />}
+          <Canvas transparent={annotation} />
+          {!annotation && <Toolbar canInstall={canInstall} onInstall={() => void installApp()} />}
+          {!annotation && <MindmapTools />}
+          {!annotation && (
+            <div className="layers-dock">
+              <LayersPanel />
+            </div>
+          )}
           <ToastContainer />
           <ConfirmModal />
-          <AppStatusBar onOpenShortcuts={() => setShortcutsOpen(true)} />
-          <FirstUseNotice />
+          {!annotation && <AppStatusBar onOpenShortcuts={() => setShortcutsOpen(true)} />}
+          {!annotation && <FirstUseNotice />}
 
           <KeyboardShortcutsHelp
             open={shortcutsOpen}

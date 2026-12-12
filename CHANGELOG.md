@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Floating desktop launcher and toolbar with transparent screen annotations, native mouse passthrough, an independent always-on-top board, tray controls, and global show/collapse shortcuts.
+- Separate persistent Electron sessions for annotations and the board, with save checkpoints on collapse, workspace changes, and normal quit.
+- Editable mind-map topics with child/sibling commands, Tab/Enter canvas shortcuts, bound branches, automatic tree layout, undo/redo, and existing JSON backup compatibility.
 - A redesigned empty-canvas quick-start experience.
 - Background image import with cover and tile placement.
 - Paste support for Mermaid diagrams as editable canvas elements.

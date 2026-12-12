@@ -24,11 +24,12 @@ import {
   clearActiveTextRecoveryDraft,
   saveActiveTextRecoveryDraftNow,
 } from '../../store/saveManager'
+import { ExportMenu } from '../export-menu'
 
 const TEXT_RECOVERY_CHECKPOINT_DELAY = 350
 const TEXT_RECOVERY_CHECKPOINT_MAX_WAIT = 1250
 
-export default function Canvas() {
+export default function Canvas({ transparent = false }: { transparent?: boolean }) {
   const toast = useToastStore((state) => state.show)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -212,7 +213,8 @@ export default function Canvas() {
     canvasRef,
     containerRef,
     () => getDrawStateRef.current(),
-    editingTextId
+    editingTextId,
+    transparent
   )
   // c) useSelectionEngine
   const { findSnaps, snapLinesRef } = useSelectionEngine(cachedBounds)
@@ -451,7 +453,12 @@ export default function Canvas() {
             height: '100%',
           }}
         />
-        <EmptyCanvasState />
+        {!transparent && <EmptyCanvasState />}
+        {transparent && (
+          <div className="annotation-file-menu">
+            <ExportMenu />
+          </div>
+        )}
         <CanvasAccessibilityView onEditText={editTextFromAccessibility} />
         {editingText &&
           (() => {

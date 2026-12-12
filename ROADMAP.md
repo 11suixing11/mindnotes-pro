@@ -4,7 +4,7 @@ MindNotes Pro is maintained as a small, local-first whiteboard. Reliability work
 
 ## Current priorities
 
-1. Finish the v5.3 selection style editing work: reconcile the remaining e2e specs with the restructured toolbar and selection UI, then release.
+1. Validate the floating desktop workflow on physical stylus devices and multiple display/DPI configurations. Extend the current right-facing mind-map tree only after the launcher, native passthrough, and independent persistence remain stable.
 2. Maintain repeatable 100/1,000/5,000-element performance baselines for render preparation, drag/zoom, hit testing, autosave snapshots, and export. Run `npm run benchmark` before release comparisons.
 3. Expand malformed-import, migration, and recovery coverage so document failures are explicit and reversible.
 4. Only after the preceding behavior is stable, reduce the size and responsibility of pointer, rendering, and canvas-mutation modules without changing user behavior.
