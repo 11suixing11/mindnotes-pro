@@ -1,0 +1,123 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="1440"
+  height="416"
+  viewBox="0 0 1440 416"
+  role="img"
+  aria-labelledby="title description"
+>
+  <title id="title">MindNotes Pro</title>
+  <desc id="description">
+    A golden stroke loops into a constellation of ideas and a mint paper plane over a blue dot grid.
+  </desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#092a32" />
+      <stop offset=".48" stop-color="#102d43" />
+      <stop offset="1" stop-color="#302e64" />
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#41cfbc" stop-opacity=".32" />
+      <stop offset="1" stop-color="#41cfbc" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#f0fff5" />
+      <stop offset="1" stop-color="#85edda" />
+    </linearGradient>
+    <pattern id="paper" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="14" cy="14" r="1.45" fill="#cefffb" opacity=".18" />
+    </pattern>
+    <path id="spark" d="M0 -18Q2 -2 16 0Q2 2 0 18Q-2 2 -16 0Q-2 -2 0 -18" />
+    <clipPath id="frame"><rect width="1440" height="416" rx="30" /></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1440" height="416" fill="url(#sky)" />
+    <ellipse cx="180" cy="440" rx="740" ry="390" fill="url(#light)" />
+    <ellipse cx="1250" cy="160" rx="385" ry="349" fill="url(#light)" />
+    <rect width="1440" height="416" fill="url(#paper)" />
+    <g fill="none" stroke="#abdadb" stroke-width="1.5" opacity=".18">
+      <circle cx="1170" cy="211" r="271" />
+      <circle cx="1170" cy="211" r="238" stroke-dasharray="4 10" />
+      <ellipse cx="1170" cy="211" rx="369" ry="123" transform="rotate(-25 1170 211)" />
+    </g>
+    <g transform="translate(82 70) scale(.161) translate(-64 -64)">
+      <rect
+        x="64"
+        y="64"
+        width="384"
+        height="384"
+        rx="88"
+        fill="#107e79"
+        stroke="#67ddca"
+        stroke-width="6"
+      />
+      <path d="M132 344V168h48l76 96 76-96h48v176h-44V232l-80 98-80-98v112z" fill="#fff" />
+      <circle cx="388" cy="388" r="22" fill="#ffca67" />
+    </g>
+    <g font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+      <text x="169" y="111" fill="#9beddc" font-size="23" font-weight="600" letter-spacing="5">
+        LOCAL-FIRST WHITEBOARD
+      </text>
+      <text x="75" y="254" fill="#f7fffc" font-size="112" font-weight="700" letter-spacing="-5">
+        MindNotes
+        <tspan fill="#8aedda">Pro</tspan>
+      </text>
+    </g>
+    <path
+      d="M87 298Q291 271 506 289T762 288C848 274 858 323 809 326S778 255 887 227"
+      fill="none"
+      stroke="#ffd172"
+      stroke-width="7"
+      stroke-linecap="round"
+    />
+    <path
+      d="M102 311Q254 288 397 296"
+      fill="none"
+      stroke="#ffd172"
+      stroke-width="2.5"
+      stroke-linecap="round"
+    />
+    <g fill="none" stroke-width="4" stroke-linecap="round">
+      <path d="M889 227 C973 215 897 108 1008 104" stroke="#b6b0ff" />
+      <path d="M889 227 C977 223 997 266 1125 195" stroke="#8aedda" />
+      <path d="M889 227 C970 227 931 334 1018 334 L1091 367" stroke="#ffd172" />
+      <path d="M1018 334Q1044 310 1063 307" stroke="#ffd172" />
+    </g>
+    <circle cx="889" cy="227" r="29" fill="#ffd172" opacity=".16" />
+    <circle cx="889" cy="227" r="16" fill="#ffd172" />
+    <g stroke-width="3.5" fill="#13354d">
+      <circle cx="1018" cy="334" r="10" stroke="#ffd172" />
+      <circle cx="1008" cy="104" r="13" stroke="#b6b0ff" />
+      <circle cx="1007" cy="235" r="9" stroke="#8aedda" />
+    </g>
+    <g fill="#ffd172">
+      <circle cx="1091" cy="367" r="5" />
+      <circle cx="1063" cy="307" r="5" />
+      <use href="#spark" x="1187" y="72" />
+      <use href="#spark" x="1343" y="239" />
+      <use href="#spark" x="807" y="131" />
+    </g>
+    <g fill="#b1fff2">
+      <use href="#spark" transform="translate(1308 329) scale(.6)" />
+      <use href="#spark" transform="translate(851 93) scale(.45)" />
+      <use href="#spark" transform="translate(1085 65) scale(.5)" />
+      <circle cx="1164" cy="340" r="4" />
+      <circle cx="949" cy="65" r="5" />
+      <circle cx="1386" cy="132" r="4" />
+    </g>
+    <g stroke-linejoin="round">
+      <path
+        d="M1056 169L1338 79L1230 305L1179 237L1131 266L1143 202Z"
+        transform="translate(0 13)"
+        fill="#081c3b"
+        opacity=".44"
+      />
+      <path d="M1056 169L1338 79L1143 202Z" fill="url(#wing)" />
+      <path d="M1143 202L1338 79L1131 266Z" fill="#2bb4af" />
+      <path d="M1131 266L1166 214L1218 224Z" fill="#178688" />
+      <path d="M1166 214L1338 79L1230 305Z" fill="url(#wing)" />
+      <path d="M1166 214L1230 305L1224 241L1338 79Z" fill="#62d6c3" />
+      <path d="M1166 214L1338 79L1224 241Z" fill="#a7f4dc" />
+    </g>
+  </g>
+</svg>

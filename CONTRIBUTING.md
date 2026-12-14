@@ -79,7 +79,7 @@ If a command fails because of an existing repository warning or environment requ
 1. Use [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Update `package.json`, `package-lock.json`, and the matching `CHANGELOG.md` section in the same pull request.
 2. Run `npm run check`, the relevant end-to-end or desktop checks, and a production build before tagging.
 3. Create an annotated tag on the verified `main` commit using the `vX.Y.Z` format. Release candidates and other pre-releases use `-rc`, `-beta`, or `-alpha` suffixes.
-4. Let `.github/workflows/release.yml` build and attach the web archive, Linux AppImage, and checksums. Do not upload binaries containing local paths, credentials, or user documents.
+4. Let `.github/workflows/release.yml` build and attach the Windows x64 installer and portable executable, Linux AppImage, web archive, and `SHA256SUMS`. Verify all four files against the checksums. Do not upload binaries containing local paths, credentials, or user documents.
 5. Confirm that the GitHub Release, tag, package version, changelog heading, and Pages deployment all identify the same version. Record any known migration or backup warning in the release notes.
 
 ## Project conventions

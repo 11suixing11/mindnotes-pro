@@ -76,6 +76,11 @@ async function launch() {
     await page.waitForFunction(() => window.mindnotesDesktop?.role)
     pages[await page.evaluate(() => window.mindnotesDesktop.role)] = page
   }
+  await expect(pages.board.locator('#main-canvas')).toBeVisible({ timeout: 30000 })
+  await expect(pages.board.getByRole('status', { name: '应用状态' })).toContainText(
+    '已启用本地保存',
+    { timeout: 30000 }
+  )
   return pages
 }
 
@@ -146,16 +151,17 @@ try {
       boardWindow.webContents.reload()
     })
   })
-  try {
-    await toolbar.getByRole('button', { name: '导图', exact: true }).click()
-    await toolbar.evaluate(() => window.mindnotesDesktop.command('expand'))
-  } finally {
-    await application.evaluate(() => {
-      globalThis.resumeBoard()
-      delete globalThis.resumeBoard
-    })
-  }
+  await application.evaluate(() => {
+    globalThis.resumeBoard()
+    delete globalThis.resumeBoard
+  })
   await expect(board.locator('#main-canvas')).toBeVisible()
+  await expect(board.getByRole('status', { name: '应用状态' })).toContainText('0 个元素', {
+    timeout: 30000,
+  })
+  await toolbar.getByRole('button', { name: '导图', exact: true }).click()
+  await toolbar.evaluate(() => window.mindnotesDesktop.command('expand'))
+  await expect(board.getByRole('status', { name: '应用状态' })).toContainText('2 个元素')
   await expect
     .poll(() =>
       toolbar.evaluate(() => window.mindnotesDesktop.getState().then((state) => state.mode))

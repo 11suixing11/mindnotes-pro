@@ -75,7 +75,7 @@ creating a release solely for workflow metadata.
 1. Confirm `package.json`, `package-lock.json`, `CHANGELOG.md`, and the intended release commit contain the same version.
 2. Run `npm run check`, relevant Playwright journeys, and the desktop build when the release includes shell changes.
 3. Create the `vX.Y.Z` tag from verified `main`; use `-rc`, `-beta`, or `-alpha` suffixes for pre-releases.
-4. Let `.github/workflows/release.yml` produce the web archive, Linux AppImage, and `SHA256SUMS` file.
+4. Let `.github/workflows/release.yml` produce the Windows x64 installer and portable app, Linux AppImage, web archive, and `SHA256SUMS` file.
 5. Verify the GitHub Release assets, release notes, tag, Pages deployment, and backup/migration warnings before announcing the release.
 
 For the post-release security decision, use the rule above before closing the

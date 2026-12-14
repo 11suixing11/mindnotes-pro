@@ -2,10 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Bot } from 'lucide-react'
 import { useDialogFocus } from '../useDialogFocus'
-import { importMermaidDiagram } from '../../core/mermaidImport'
-import { insertTemplateIntoCanvas } from '../templates/templateInsertion'
-import { useToastStore } from '../../store/toastStore'
-import type { CanvasTemplate } from '../../templates/canvasTemplates'
+import { insertMermaidDiagram } from './insertMermaidDiagram'
 
 const PLACEHOLDER = `flowchart TD
     A[开始] --> B{数据是否有效?}
@@ -26,7 +23,6 @@ interface MermaidImportDialogProps {
 export function MermaidImportDialog({ isOpen, onClose }: MermaidImportDialogProps) {
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const toast = useToastStore((state) => state.show)
   const dialogRef = useDialogFocus<HTMLElement>({ open: isOpen, onClose })
 
   useEffect(() => {
@@ -39,27 +35,11 @@ export function MermaidImportDialog({ isOpen, onClose }: MermaidImportDialogProp
   if (!isOpen) return null
 
   const handleImport = () => {
-    const outcome = importMermaidDiagram(code)
-    if (!outcome.ok) {
-      setError(outcome.error)
+    const importError = insertMermaidDiagram(code)
+    if (importError) {
+      setError(importError)
       return
     }
-    const template: CanvasTemplate = {
-      id: 'mermaid-import',
-      name: 'Mermaid 导入',
-      description: 'AI 生成的图表',
-      category: 'diagram',
-      width: outcome.result.width,
-      height: outcome.result.height,
-      elements: outcome.result.elements,
-      createdAt: Date.now(),
-    }
-    const inserted = insertTemplateIntoCanvas(template)
-    if (inserted.length === 0) {
-      setError('这张图没有可绘制的内容')
-      return
-    }
-    toast(`已从 Mermaid 生成 ${outcome.result.nodeCount} 个节点`, 'success')
     onClose()
   }
 
@@ -76,8 +56,8 @@ export function MermaidImportDialog({ isOpen, onClose }: MermaidImportDialogProp
       >
         <header className="template-picker-header">
           <h2 id="mermaid-dialog-title">
-            <Bot size={18} aria-hidden="true" style={{ verticalAlign: '-3px', marginRight: 6 }} />
-            从 AI 粘贴 Mermaid 代码
+            <Bot size={18} aria-hidden="true" style={{ verticalAlign: '-3px', marginRight: 6 }} />从
+            AI 粘贴 Mermaid 代码
           </h2>
           <button type="button" className="template-close" onClick={onClose} aria-label="关闭">
             ×

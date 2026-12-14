@@ -41,8 +41,7 @@ export interface MermaidImportResult {
 }
 
 export type MermaidImportOutcome =
-  | { ok: true; result: MermaidImportResult }
-  | { ok: false; error: string }
+  { ok: true; result: MermaidImportResult } | { ok: false; error: string }
 
 interface FlowNode {
   id: string
@@ -169,6 +168,10 @@ function parseFlowLine(line: string, nodes: Map<string, FlowNode>, edges: FlowEd
     last = next
     pos = next.end
   }
+}
+
+export function isMermaidDiagramSource(source: string): boolean {
+  return /^\s*(?:```[a-z]*\s*)?(?:flowchart|graph|mindmap)\b/.test(source)
 }
 
 export function parseMermaidDiagram(source: string): MermaidDiagram | null {
@@ -471,9 +474,23 @@ function layoutFlowchart(diagram: MermaidDiagram): CanvasElement[] {
       const cx = box.x + box.w / 2
       const cy = box.y + box.h / 2
       elements.push(
-        nodeShape(`diamond-${node.id}`, 'rectangle', { x: cx - side / 2, y: cy - side / 2, w: side, h: side }, palette, Math.PI / 4)
+        nodeShape(
+          `diamond-${node.id}`,
+          'rectangle',
+          { x: cx - side / 2, y: cy - side / 2, w: side, h: side },
+          palette,
+          Math.PI / 4
+        )
       )
-      elements.push(nodeText(`diamond-${node.id}`, node.label, { x: cx - 80, y: cy - 24, w: 160, h: 48 }, palette, NODE_FONT))
+      elements.push(
+        nodeText(
+          `diamond-${node.id}`,
+          node.label,
+          { x: cx - 80, y: cy - 24, w: 160, h: 48 },
+          palette,
+          NODE_FONT
+        )
+      )
       return
     }
     const kind = node.shape === 'circle' || node.shape === 'round' ? 'circle' : 'rectangle'
@@ -623,7 +640,8 @@ function layoutMindmap(diagram: MermaidDiagram): CanvasElement[] {
       })
     }
     const fontSize = node.depth === 0 ? 18 : NODE_FONT
-    const kind = node.depth === 0 || node.shape === 'round' || node.shape === 'circle' ? 'circle' : 'rectangle'
+    const kind =
+      node.depth === 0 || node.shape === 'round' || node.shape === 'circle' ? 'circle' : 'rectangle'
     elements.push(nodeShape(node.id, kind, node, palette))
     elements.push(nodeText(node.id, node.label, node, palette, fontSize))
     node.children.forEach((child, index) => walk(child, paletteIndex + index + 1))
@@ -645,8 +663,7 @@ export function importMermaidDiagram(source: string): MermaidImportOutcome {
     }
   }
 
-  const elements =
-    diagram.kind === 'mindmap' ? layoutMindmap(diagram) : layoutFlowchart(diagram)
+  const elements = diagram.kind === 'mindmap' ? layoutMindmap(diagram) : layoutFlowchart(diagram)
   if (elements.length === 0) {
     return { ok: false, error: 'Mermaid 代码里没有可绘制的节点' }
   }

@@ -1,6 +1,9 @@
 ﻿name: Release
 
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/release.yml'
   push:
     tags:
       - 'v*'
@@ -13,7 +16,7 @@ env:
 
 jobs:
   build:
-    name: Build
+    name: Web and Linux packages
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -28,6 +31,7 @@ jobs:
           cache: npm
 
       - name: Validate release tag
+        if: github.event_name == 'push'
         run: |
           set -euo pipefail
           if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?$ ]]; then
@@ -48,23 +52,12 @@ jobs:
       - name: Build web and Linux desktop packages
         run: npm run build:desktop -- --publish never
 
-      - name: Normalize Linux package name
-        run: |
-          set -euo pipefail
-          APPIMAGE_PATH=$(find release -maxdepth 1 -type f -name '*.AppImage' -print -quit)
-
-          if [ -z "$APPIMAGE_PATH" ]; then
-            echo "No AppImage was produced" >&2
-            exit 1
-          fi
-
-          mv "$APPIMAGE_PATH" "release/mindnotes-pro-${RELEASE_TAG}.AppImage"
-
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
+          if-no-files-found: error
           retention-days: 1
 
       - name: Upload Linux package
@@ -72,12 +65,49 @@ jobs:
         with:
           name: linux-package
           path: release/*.AppImage
+          if-no-files-found: error
+          retention-days: 1
+
+  windows:
+    name: Windows x64 installer and portable app
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.22.2
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build:desktop -- --publish never
+
+      - name: Check both Windows executables
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = node -p "require('./package.json').version"
+          foreach ($variant in 'setup', 'portable') {
+            $file = Get-Item -LiteralPath "release/mindnotes-pro-v$version-windows-x64-$variant.exe"
+            if ($file.Length -eq 0) { throw "Empty package $variant" }
+            $productVersion = $file.VersionInfo.ProductVersion -replace '\.0$', ''
+            if ($productVersion -ne $version) { throw "Wrong package version $variant" }
+          }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-packages
+          path: release/*-windows-x64-*.exe
+          if-no-files-found: error
+          compression-level: 0
           retention-days: 1
 
   release:
     name: Create Release
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, windows]
     permissions:
       contents: write
     steps:
@@ -104,6 +134,12 @@ jobs:
           name: linux-package
           path: release/
 
+      - name: Download Windows packages
+        uses: actions/download-artifact@v8
+        with:
+          name: windows-packages
+          path: release/
+
       - name: Validate release metadata
         run: |
           set -euo pipefail
@@ -117,7 +153,6 @@ jobs:
           TAG_BASE_VERSION="${TAG_VERSION%%-*}"
           PACKAGE_VERSION="$(node -p "require('./package.json').version")"
           PACKAGE_BASE_VERSION="${PACKAGE_VERSION%%-*}"
-
           if [[ "$PACKAGE_BASE_VERSION" != "$TAG_BASE_VERSION" ]]; then
             echo "package.json version ($PACKAGE_VERSION) does not match release tag base version ($TAG_BASE_VERSION)" >&2
             exit 1
@@ -129,28 +164,20 @@ jobs:
           fi
 
       - name: Package dist archive
-        run: tar -czf "mindnotes-pro-${RELEASE_TAG}.tar.gz" -C dist .
-
-      - name: Generate checksums
         run: |
           set -euo pipefail
-          ARCHIVE="mindnotes-pro-${RELEASE_TAG}.tar.gz"
-          APPIMAGE_PATH=$(find release -maxdepth 1 -type f -name '*.AppImage' -print -quit)
+          test -s dist/index.html
+          tar -czf "release/mindnotes-pro-${RELEASE_TAG}.tar.gz" -C dist .
+          mv release/*.AppImage "release/mindnotes-pro-${RELEASE_TAG}.AppImage"
 
-          if [ -z "$APPIMAGE_PATH" ]; then
-            echo "No AppImage was produced" >&2
-            exit 1
-          fi
-
-          ARCHIVE_HASH=$(sha256sum "$ARCHIVE" | awk '{print $1}')
-          APPIMAGE_NAME=$(basename "$APPIMAGE_PATH")
-          APPIMAGE_HASH=$(sha256sum "$APPIMAGE_PATH" | awk '{print $1}')
-          printf '%s  %s\n' "$ARCHIVE_HASH" "$ARCHIVE" > SHA256SUMS
-          printf '%s  %s\n' "$APPIMAGE_HASH" "$APPIMAGE_NAME" >> SHA256SUMS
-
-          VERIFY_DIR=$(mktemp -d)
-          cp "$ARCHIVE" "$APPIMAGE_PATH" SHA256SUMS "$VERIFY_DIR"/
-          (cd "$VERIFY_DIR" && sha256sum -c SHA256SUMS)
+      - name: Generate checksums
+        working-directory: release
+        run: |
+          set -euo pipefail
+          prefix="mindnotes-pro-${RELEASE_TAG}"
+          sha256sum "$prefix-windows-x64-setup.exe" "$prefix-windows-x64-portable.exe" \
+            "$prefix.AppImage" "$prefix.tar.gz" > SHA256SUMS
+          sha256sum -c SHA256SUMS
 
       - name: Extract release notes from CHANGELOG
         id: changelog
@@ -163,7 +190,7 @@ jobs:
             /^## \[/ {
               if (found) exit
               gsub(/[\[\]]/, "")
-              if ($2 ~ "^"ver) found=1; next
+              if ($2 == ver) found=1; next
             }
             found { print }
           ' CHANGELOG.md)
@@ -181,33 +208,32 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
+          name: MindNotes Pro ${{ env.RELEASE_TAG }}
           body: |
-            ## What's New in ${{ env.RELEASE_TAG }}
+            **[Open the web app](https://11suixing11.github.io/mindnotes-pro/)** · [中文指南](https://github.com/${{ github.repository }}/blob/${{ env.RELEASE_TAG }}/README_CN.md) · [日本語](https://github.com/${{ github.repository }}/blob/${{ env.RELEASE_TAG }}/README_JA.md)
+
+            | Platform | Download |
+            | --- | --- |
+            | Windows x64 | [Installer · 安装版](https://github.com/${{ github.repository }}/releases/download/${{ env.RELEASE_TAG }}/mindnotes-pro-${{ env.RELEASE_TAG }}-windows-x64-setup.exe) · [Portable · 免安装版](https://github.com/${{ github.repository }}/releases/download/${{ env.RELEASE_TAG }}/mindnotes-pro-${{ env.RELEASE_TAG }}-windows-x64-portable.exe) |
+            | Linux x64 | [AppImage](https://github.com/${{ github.repository }}/releases/download/${{ env.RELEASE_TAG }}/mindnotes-pro-${{ env.RELEASE_TAG }}.AppImage) |
+            | Self-hosted web | [Static files](https://github.com/${{ github.repository }}/releases/download/${{ env.RELEASE_TAG }}/mindnotes-pro-${{ env.RELEASE_TAG }}.tar.gz) |
+
+            The Windows executables are unsigned. Verify downloads with the attached `SHA256SUMS`. On Linux, run `chmod +x mindnotes-pro-${{ env.RELEASE_TAG }}.AppImage` before opening it. Window stacking and input passthrough depend on the desktop environment.
+
+            **Back up before upgrading.** Export important boards as JSON. The portable app stores data in your local user profile. Moving the executable alone does not transfer your boards. Browser and desktop data stay separate. Importing a backup replaces the current board.
+
+            ## What's new
 
             ${{ steps.changelog.outputs.body }}
 
-            ---
-
-            **Install**
-
-            Download the attached Linux AppImage:
-
-            ```bash
-            chmod +x ./*.AppImage
-            ./*.AppImage
-            ```
-
-            The `mindnotes-pro-${{ env.RELEASE_TAG }}.tar.gz` archive contains the production web build for static hosting. You can also use the **[Live App](https://11suixing11.github.io/mindnotes-pro)**.
-
-            **Before upgrading**
-
-            Export a JSON backup before clearing browser site data or changing devices. Browser documents remain local to the current origin. The previous v4 document store is imported read-only on first v5 startup when available; the original database is never deleted. If automatic migration cannot occur, export the old data as JSON when possible and use the supported import path; imports replace the current board after validation.
-
-            **[Full Changelog](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md)** · **[Report Issues](https://github.com/${{ github.repository }}/issues)**
+            [Full changelog](https://github.com/${{ github.repository }}/blob/${{ env.RELEASE_TAG }}/CHANGELOG.md) · [Report an issue](https://github.com/${{ github.repository }}/issues)
           files: |
-            mindnotes-pro-${{ env.RELEASE_TAG }}.tar.gz
-            release/*.AppImage
-            SHA256SUMS
-          generate_release_notes: true
+            release/mindnotes-pro-${{ env.RELEASE_TAG }}-windows-x64-setup.exe
+            release/mindnotes-pro-${{ env.RELEASE_TAG }}-windows-x64-portable.exe
+            release/mindnotes-pro-${{ env.RELEASE_TAG }}.AppImage
+            release/mindnotes-pro-${{ env.RELEASE_TAG }}.tar.gz
+            release/SHA256SUMS
+          fail_on_unmatched_files: true
+          generate_release_notes: false
           draft: false
           prerelease: ${{ contains(env.RELEASE_TAG, '-') }}

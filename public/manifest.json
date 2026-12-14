@@ -1,7 +1,7 @@
 {
   "name": "MindNotes Pro",
   "short_name": "MindNotes Pro",
-  "description": "本地优先、无需账号的轻量白板，支持自由绘制、可编辑模板和多格式导出。",
+  "description": "本地保存的离线白板。自由书写、编辑思维导图、粘贴 Mermaid 流程图，导出图片或 PDF。",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

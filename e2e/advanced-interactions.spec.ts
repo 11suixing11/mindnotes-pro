@@ -207,6 +207,25 @@ test.describe('高级交互回归', () => {
     )
   })
 
+  test('Mermaid 粘贴到导入框时保留代码，粘贴到画布时只生成一次图形', async ({ page }) => {
+    const source = 'flowchart LR\n  A[查看天气] --> B{晴天吗}\n  B -->|是| C[出发观星]'
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+    await openApp(page)
+    await page.evaluate((text) => navigator.clipboard.writeText(text), source)
+    await page.getByRole('button', { name: '文件', exact: true }).click()
+    await page.getByRole('button', { name: '粘贴 Mermaid 代码' }).click()
+    const code = page.getByRole('textbox', { name: 'Mermaid 代码' })
+    await code.press('Control+v')
+    await expect(code).toHaveValue(source)
+    await page.getByRole('button', { name: '取消', exact: true }).click()
+    await expect(appStatus(page)).toContainText('0 个元素')
+    await focusCanvas(page)
+    await page.keyboard.press('Control+v')
+    await expect(page.getByRole('button', { name: /^文字：出发观星/ })).toHaveCount(1)
+    await page.keyboard.press('Control+z')
+    await expect(appStatus(page)).toContainText('0 个元素')
+  })
+
   test('单指可以绘制，双指缩放不会留下残缺笔迹', async ({ page }) => {
     await openApp(page)
 

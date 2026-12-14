@@ -1,6 +1,6 @@
 {
   "name": "mindnotes-pro",
-  "version": "5.1.2",
+  "version": "5.2.0",
   "type": "module",
   "description": "A local-first floating desktop whiteboard for screen annotation, freehand drawing, and editable mind maps.",
   "author": "11suixing11",
@@ -55,6 +55,12 @@
           "arch": [
             "x64"
           ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "public/icons/icon-512x512.png"
@@ -68,11 +74,15 @@
       "syncDesktopName": true
     },
     "nsis": {
+      "artifactName": "mindnotes-pro-v${version}-windows-${arch}-setup.${ext}",
       "oneClick": false,
       "perMachine": true,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
+    },
+    "portable": {
+      "artifactName": "mindnotes-pro-v${version}-windows-${arch}-portable.${ext}"
     }
   },
   "dependencies": {
