@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/icons/icon-192x192.png" width="88" alt="MindNotes Pro アイコン" />
   <h1>MindNotes Pro</h1>
-  <p><strong>描画、編集可能なテンプレート、持ち運べるエクスポートのためのローカルファースト・ホワイトボード。</strong></p>
+  <p><strong>画面注釈、自由描画、マインドマップのためのデスクトップ常駐ホワイトボード。</strong></p>
   <p>アカウント、クラウドワークスペース、描画内容の分析はありません。開いてすぐに描けます。</p>
   <p>
     <a href="https://11suixing11.github.io/mindnotes-pro"><strong>Web アプリを開く</strong></a>
@@ -19,8 +19,32 @@
 </div>
 
 <p align="center">
-  <img src=".github/mindnotes-pro-v5.png" width="900" alt="編集可能なフローチャートを選択した MindNotes Pro v5" />
+  <img src=".github/floating-toolbar.png" width="700" alt="画面注釈、ホワイトボード、描画、マインドマップのフローティングツールバー" />
 </p>
+
+<p align="center">
+  <img src=".github/mindmap-board.png" width="900" alt="独立したデスクトップボード上の編集可能なマインドマップ" />
+</p>
+
+## デスクトップのフローティングワークスペース
+
+Electron 版は最前面の小さなボタンから起動します。ボタンを展開すると、透明な画面注釈とサイズ変更可能な独立ボードを切り替えられます。ツールバーの見出しやボタン右下のグリップをドラッグして位置を変更できます。
+
+- **画面注釈**: モードに入った時点でマウスポインターがあるディスプレイに描画します。マウス透過を有効にすると、注釈を残したまま背後のアプリを操作できます。
+- **独立ボード**: 描画、テンプレート、レイヤー、エクスポートを備えた最前面のボードを開きます。
+- **マインドマップ**: 中心トピックを作成し、選択後に `Tab` で子トピック、`Enter` で兄弟トピックを追加します。ダブルクリックで文字を編集し、**整理**でツリーを再配置します。
+- **表示と終了**: `Ctrl+Alt+W` で表示・折りたたみ、`Ctrl+Alt+D` で注釈のマウス透過を切り替えます。トレイメニューからもボード、注釈、終了を選べます。
+
+注釈と独立ボードは別々の永続 Electron セッションを使い、描画内容、操作履歴、復旧用の下書きを分離します。エクスポートに背後のデスクトップ画像は含まれません。
+
+この未リリースの開発プレビューは、Excalidraw の自由なキャンバスとオブジェクト編集、XMind のトピックと分岐操作を参考にしています。現在は右向きツリー配置のみで、`.xmind` ファイル、折りたたみ、複数ディスプレイへの同時注釈、レーザーポインター、画面キャプチャには対応していません。
+
+```bash
+npm ci --include=dev
+npm run dev:desktop
+```
+
+`npm run build:desktop` で現在のプラットフォーム向けにパッケージ化します。ブラウザーでも描画とマインドマップを利用できます。最前面表示とマウス透過は Electron の機能です。
 
 ## v5 でできること
 
@@ -34,7 +58,7 @@ MindNotes Pro は空のキャンバスから始まり、すぐに操作できま
 | テンプレート   | 5 個の組み込みテンプレートと、キャンバスから作成するカスタムテンプレート             |
 | 保存           | IndexedDB への自動保存。設定とカスタムテンプレートも端末内に保存                     |
 | 入出力         | 全内容の PNG、JPEG、PDF、SVG。v5 JSON バックアップと v4、v3、旧形式のインポート      |
-| 実行環境       | レスポンシブ Web、オフライン PWA、サンドボックス化された Electron シェル             |
+| 実行環境       | Web、オフライン PWA、Electron のフローティングツールバー・画面注釈・独立ボード       |
 
 ## ローカルファーストの範囲
 
@@ -66,6 +90,7 @@ npm run dev
 | `npm run test:run`      | Vitest を一度実行                                   |
 | `npm run test:coverage` | カバレッジ基準付きテストを実行                      |
 | `npm run test:e2e`      | ビルド後に Chromium の主要ユーザーフローを実行      |
+| `npm run test:desktop`  | Windows のネイティブウィンドウ操作をビルド・検証    |
 | `npm run lint`          | ESLint を実行                                       |
 | `npm run check`         | lint、テスト、Web ビルド、Electron 型チェックを実行 |
 | `npm run dev:desktop`   | Vite と Electron を同時に起動                       |
@@ -76,6 +101,10 @@ npm run dev
 ```bash
 npx playwright install chromium
 ```
+
+Windows のネイティブテストは `temp/desktop-qa/` 内の独立したテストプロファイルを使います。マウス透過の検証時にポインターを一時的に移動し、終了後に元の位置へ戻します。レポートと画像も同じディレクトリに保存します。
+
+Node 26 の単体テストでは、ネイティブ Web Storage と jsdom の競合を避けるために `NODE_OPTIONS=--no-experimental-webstorage` を設定できます。React テストは `NODE_ENV=test` で実行してください。
 
 ## データとエクスポート
 
@@ -95,7 +124,8 @@ src/
 └── templates/     組み込み・カスタムテンプレート
 
 electron/
-└── main.mts       最小構成のデスクトップシェル
+├── main.mts       ツールバー、画面注釈、独立ボード、トレイ、ショートカット
+└── preload.cts    サンドボックス化したレンダラー用の制限付き IPC ブリッジ
 
 e2e/               Playwright の主要ユーザーフロー
 ```

@@ -2,7 +2,7 @@
   "name": "mindnotes-pro",
   "version": "5.1.2",
   "type": "module",
-  "description": "A local-first lightweight whiteboard for drawing, editable templates, and portable exports.",
+  "description": "A local-first floating desktop whiteboard for screen annotation, freehand drawing, and editable mind maps.",
   "author": "11suixing11",
   "homepage": "https://github.com/11suixing11/mindnotes-pro",
   "repository": {
@@ -29,7 +29,8 @@
     "benchmark:compare": "node benchmark/compare-performance.mjs",
     "test:e2e": "npm run build && playwright test",
     "test:e2e:run": "playwright test",
-    "lint": "eslint \"src/**/*.{ts,tsx}\" \"e2e/**/*.ts\" \"electron/**/*.mts\"",
+    "test:desktop": "npm run build -- --base=./ && npm run build:electron && node electron/desktop-smoke.mjs",
+    "lint": "eslint \"src/**/*.{ts,tsx}\" \"e2e/**/*.ts\" \"electron/**/*.{mts,cts}\"",
     "typecheck": "tsc --noEmit && tsc -p e2e/tsconfig.json --noEmit && tsc -p tsconfig.electron.json --noEmit",
     "deps:check": "depcruise src --config .dependency-cruiser.cjs",
     "check": "npm run lint && npm run typecheck && npm run deps:check && npm run test:run && npm run build",

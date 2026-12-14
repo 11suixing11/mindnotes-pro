@@ -1,6 +1,6 @@
 # Contributing to MindNotes Pro
 
-MindNotes Pro is a local-first whiteboard. Contributions should keep user data private by default, behavior predictable, and the code reviewable.
+MindNotes Pro is a local-first floating desktop whiteboard with a browser canvas. Contributions should keep user data private by default, behavior predictable, and the code reviewable.
 
 ## Good contributions
 
@@ -61,6 +61,8 @@ npm run test:e2e
 
 6. Describe the failure before the change, the behavior after it, and the exact verification performed.
 
+For floating-window or annotation changes on Windows, install PowerShell 7 with `pwsh.exe` on `PATH` and run `npm run test:desktop`. This builds the app and checks native window order, input passthrough, workspace isolation, and restart recovery using an isolated profile in `temp/desktop-qa/`. The test briefly moves the mouse and restores its position afterward. Other platforms still need their own native verification.
+
 If a command fails because of an existing repository warning or environment requirement, include the command and relevant output. Do not replace a failing assertion with a conditional skip.
 
 ## Branch and review policy
@@ -98,7 +100,7 @@ If a command fails because of an existing repository warning or environment requ
 | Persisted schema or import | Migration/backup tests plus recovery behavior                |
 | Canvas interaction         | Unit/integration regression plus relevant Playwright journey |
 | Visible responsive UI      | Desktop and mobile browser check                             |
-| Electron shell             | Electron TypeScript build and launch smoke test              |
+| Electron shell             | Electron TypeScript build and native launch/input smoke test |
 
 ## Commits
 

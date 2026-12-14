@@ -123,10 +123,9 @@ export function saveRecoveryDraft(document: CanvasDoc, savedAt = Date.now()): bo
     const records = readRecoveryRecords().filter((item) => item.document.id !== document.id)
     records.push(record)
     records.sort((a, b) => b.savedAt - a.savedAt)
-    localStorage.setItem(
-      RECOVERY_DRAFT_STORAGE_KEY,
-      JSON.stringify(records.slice(0, MAX_RECOVERY_DRAFTS))
-    )
+    const retained = records.slice(0, MAX_RECOVERY_DRAFTS)
+    if (!retained.includes(record)) return false
+    localStorage.setItem(RECOVERY_DRAFT_STORAGE_KEY, JSON.stringify(retained))
     return true
   } catch {
     return false

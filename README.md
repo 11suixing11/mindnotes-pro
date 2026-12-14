@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/icons/icon-192x192.png" width="88" alt="MindNotes Pro icon" />
   <h1>MindNotes Pro</h1>
-  <p><strong>A local-first whiteboard for drawing, editable templates, and portable exports.</strong></p>
+  <p><strong>A floating desktop whiteboard for screen annotation, freehand drawing, and mind maps.</strong></p>
   <p>No account, cloud workspace, or drawing analytics. Open the canvas and work.</p>
   <p>
     <a href="https://11suixing11.github.io/mindnotes-pro"><strong>Open the web app</strong></a>
@@ -19,22 +19,40 @@
 </div>
 
 <p align="center">
-  <img src=".github/mindnotes-pro-v5.png" width="900" alt="MindNotes Pro v5 with an editable flowchart selected on the canvas" />
+  <img src=".github/floating-toolbar.png" width="700" alt="Floating toolbar with screen annotation, board, drawing, and mind-map controls" />
 </p>
+
+<p align="center">
+  <img src=".github/mindmap-board.png" width="900" alt="Independent desktop whiteboard with an editable mind map and topic controls" />
+</p>
+
+## Floating desktop workspace
+
+The Electron app starts as an always-on-top launcher. Expand it to switch between a transparent screen-annotation canvas and a resizable independent board. The annotation layer can forward mouse input to the apps underneath while keeping the floating controls interactive. Drag the toolbar header or the launcher's corner grip to reposition it.
+
+- `Ctrl+Alt+W`: show or collapse the workspace. `Ctrl+Alt+D`: toggle annotation mouse passthrough.
+- The tray menu opens either workspace or quits the app. Closing the board collapses it.
+- Board and annotation content use independent persistent Electron sessions, including recovery drafts.
+- Create a mind map, then select a topic and use `Tab` for a child or `Enter` for a sibling. Double-click a topic to edit its label; use **整理** to reflow the tree.
+- Drawing and mind maps remain available in the browser; native always-on-top and mouse passthrough require Electron.
+
+Run `npm ci --include=dev` and `npm run dev:desktop`. Use `npm run build:desktop` for a platform package. This iteration uses right-facing tree layouts; `.xmind` files, collapsed branches, simultaneous multi-display annotations, laser pointers, and screen captures are not implemented. Exports contain the drawing, not a capture of the underlying desktop.
+
+The floating workspace and mind maps are an unreleased development preview. The UI takes inspiration from Excalidraw's free canvas and object editing and XMind's topic/branch workflow.
 
 ## What v5 delivers
 
 MindNotes Pro starts on a blank, immediately usable canvas. It focuses on a small set of complete workflows instead of disconnected demos.
 
-| Area        | Current behavior                                                                                            |
-| ----------- | ----------------------------------------------------------------------------------------------------------- |
-| Drawing     | Freehand brush presets, pressure-aware strokes, rectangles, circles, lines, arrows, text, and images        |
-| Editing     | Selection, move, resize, rotate, group, lock, copy/paste, undo/redo, and predictable partial-stroke erasing |
-| Workspace   | One focused board with layers, backgrounds, grid, snapping, and zoom                                        |
-| Templates   | Five built-in editable templates plus reusable custom templates made from canvas content                    |
-| Persistence | The current board is autosaved in IndexedDB, with preferences and custom templates stored locally           |
-| Portability | Full-content PNG, JPEG, PDF, and SVG exports; strict v5 JSON backups; v4, v3, and legacy JSON import        |
-| Runtimes    | Responsive browser app, installable offline PWA, and a sandboxed Electron desktop shell                     |
+| Area        | Current behavior                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------- |
+| Drawing     | Freehand brush presets, pressure-aware strokes, rectangles, circles, lines, arrows, text, and images          |
+| Editing     | Selection, move, resize, rotate, group, lock, copy/paste, undo/redo, and predictable partial-stroke erasing   |
+| Workspace   | One focused board with layers, backgrounds, grid, snapping, and zoom                                          |
+| Templates   | Five built-in editable templates plus reusable custom templates made from canvas content                      |
+| Persistence | The current board is autosaved in IndexedDB, with preferences and custom templates stored locally             |
+| Portability | Full-content PNG, JPEG, PDF, and SVG exports; strict v5 JSON backups; v4, v3, and legacy JSON import          |
+| Runtimes    | Browser / offline PWA; sandboxed Electron floating toolbar, transparent annotations, and an independent board |
 
 ## Local-first means local
 
@@ -68,6 +86,7 @@ Vite serves the app at [http://localhost:3000](http://localhost:3000).
 | `npm run test:run`      | Run the Vitest suite once                                  |
 | `npm run test:coverage` | Run unit and integration tests with coverage thresholds    |
 | `npm run test:e2e`      | Build and run critical Chromium user journeys              |
+| `npm run test:desktop`  | Build and verify native Windows floating-window workflows  |
 | `npm run lint`          | Run ESLint over the application source                     |
 | `npm run check`         | Run lint, tests, web build, and Electron type-checking     |
 | `npm run dev:desktop`   | Start Vite and the Electron shell together                 |
@@ -78,6 +97,10 @@ Install the Playwright browser once before the first local E2E run:
 ```bash
 npx playwright install chromium
 ```
+
+The native Windows smoke test uses an isolated profile in `temp/desktop-qa/`. It opens test windows and briefly moves the mouse to verify input passthrough, then restores the pointer position. Reports and screenshots are written to that directory.
+
+On Node 26, set `NODE_OPTIONS=--no-experimental-webstorage` when running unit tests to avoid a native Web Storage/jsdom conflict. React tests should use `NODE_ENV=test`.
 
 ## Export and recovery
 
@@ -115,7 +138,8 @@ src/
 └── templates/     Built-in and custom editable templates
 
 electron/
-└── main.mts       Minimal sandboxed desktop shell
+├── main.mts       Floating toolbar, annotations, independent board, tray, and shortcuts
+└── preload.cts    Restricted IPC bridge for sandboxed renderers
 
 e2e/               Playwright critical user journeys
 ```

@@ -12,6 +12,7 @@ import {
   type TextFormatState,
 } from '../../canvas/textFormatting'
 import { useAppStore } from '../../store/appStore'
+import { getMindmapTopics } from '../../core/mindmap'
 import { getWritableLayerId, isElementLayerEditable, isLayerWritable } from '../../store/layers'
 import { snapshot } from '../../store/helpers'
 import { useToastStore } from '../../store/toastStore'
@@ -370,9 +371,14 @@ export function useTextEditor(canvasRef: React.RefObject<HTMLCanvasElement | nul
         const normalizedContent = normalizeTextContent(content)
         const state = useAppStore.getState()
         const currentElement = state.elements.find((element) => element.id === activeEditingText.id)
-        const nextElement = normalizedContent.trim()
-          ? buildTextElement(activeEditingText, normalizedContent)
-          : null
+        const keepLabel =
+          !normalizedContent.trim() &&
+          baseline.element?.groupId &&
+          getMindmapTopics(state.elements).some((topic) => topic.text.id === activeEditingText.id)
+        const nextElement =
+          normalizedContent.trim() || keepLabel
+            ? buildTextElement(activeEditingText, normalizedContent)
+            : null
         const baselineIndex = getPreferredTextIndex(baseline, activeEditingText.id)
         const isEquivalentToBaseline = baseline.element
           ? !!nextElement &&

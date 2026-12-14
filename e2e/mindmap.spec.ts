@@ -1,0 +1,37 @@
+import { test, expect, openApp, focusCanvas, appStatus } from './helpers'
+
+test('creates a mindmap using Tab and Enter, edits its label and restores it after reload', async ({
+  page,
+}) => {
+  await openApp(page)
+  await page
+    .getByRole('complementary', { name: '思维导图工具' })
+    .getByRole('button', { name: '思维导图', exact: true })
+    .click()
+  await expect(page.getByRole('button', { name: /子主题/ })).toBeVisible()
+  await focusCanvas(page)
+  await page.keyboard.press('Tab')
+  await expect(appStatus(page)).toContainText('5 个元素')
+  await page.keyboard.press('Enter')
+  await expect(appStatus(page)).toContainText('8 个元素')
+  await page.keyboard.press('Control+z')
+  await expect(appStatus(page)).toContainText('5 个元素')
+  await page.keyboard.press('Control+Shift+z')
+  await expect(appStatus(page)).toContainText('8 个元素')
+  await page.getByRole('button', { name: '整理', exact: true }).click()
+  const topicLabel = page.getByRole('button', { name: /^文字：同级主题/ })
+  await topicLabel.focus()
+  await topicLabel.press('F2')
+  const editor = page.getByRole('textbox', { name: 'Edit text' })
+  await editor.fill('算法设计')
+  await editor.press('Control+Enter')
+  await expect(page.getByRole('button', { name: /^文字：算法设计/ })).toBeAttached()
+  await page.getByRole('button', { name: '文件', exact: true }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'JSON 备份', exact: true }).click()
+  expect((await download).suggestedFilename()).toMatch(/\.json$/)
+  await expect(appStatus(page)).toContainText('已保存')
+  await page.reload()
+  await expect(appStatus(page)).toContainText('8 个元素')
+  await expect(page.getByRole('button', { name: /^文字：算法设计/ })).toBeAttached()
+})

@@ -85,7 +85,7 @@ describe('AppStatusBar', () => {
   })
 
   it('exposes a persistent memory-only error with retry and recovery actions', () => {
-    const saveNow = vi.fn(async () => undefined)
+    const saveNow = vi.fn(async () => true)
     useAppStore.setState({
       saveStatus: 'error',
       persistenceMode: 'memory-only',
