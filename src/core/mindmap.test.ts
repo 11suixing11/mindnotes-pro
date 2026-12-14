@@ -8,6 +8,34 @@ import {
 import type { CanvasElement, ShapeElement } from './model'
 
 describe('editable mindmap layout', () => {
+  it('allows for a resized parent and multiline child labels', () => {
+    const root = createMindmapTopic('root', 'Root', 0, 0)
+    const parent = getMindmapTopics(root)[0]
+    parent.shape.w = 400
+    const first = createMindmapTopic('first', 'First', 260, 0, parent)
+    getMindmapTopics(first)[0].text.height = 136
+    const second = createMindmapTopic('second', 'Second', 260, 88, parent)
+    const result = layoutMindmap([...root, ...first, ...second], parent.shape.id)
+    const [, tall, sibling] = getMindmapTopics(result)
+    expect(tall.shape.x).toBe(496)
+    expect(tall.shape.h).toBeGreaterThanOrEqual(152)
+    expect(sibling.shape.y).toBeGreaterThan(tall.shape.y + tall.shape.h)
+    expect(layoutMindmap(result, parent.shape.id)).toBe(result)
+  })
+
+  it('repairs a detached branch without replacing stationary topics', () => {
+    const root = createMindmapTopic('root', 'Root', 0, 0)
+    const parent = getMindmapTopics(root)[0]
+    const child = createMindmapTopic('child', 'Child', 260, 0, parent)
+    const branch = getMindmapTopics(child)[0].connector!
+    branch.x += 10
+    const result = layoutMindmap([...root, ...child], parent.shape.id)
+    expect(getMindmapTopics(result)[1].connector?.x).toBe(164)
+    expect(result[0]).toBe(root[0])
+    expect(result[4]).toBe(child[2])
+    expect(layoutMindmap(result, parent.shape.id)).toBe(result)
+  })
+
   it('keeps a deep branch clear of its siblings and reconnects all endpoints', () => {
     const root = createMindmapTopic('root', '中心主题', 100, 200)
     const rootTopic = getMindmapTopics(root)[0]

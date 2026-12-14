@@ -61,7 +61,7 @@ npm run test:e2e
 
 6. Describe the failure before the change, the behavior after it, and the exact verification performed.
 
-For floating-window or annotation changes on Windows, also run `npm run test:desktop`. This builds the app and checks native window order, input passthrough, workspace isolation, and restart recovery using an isolated profile in `temp/desktop-qa/`. The test briefly moves the mouse and restores its position afterward. Other platforms still need their own native verification.
+For floating-window or annotation changes on Windows, install PowerShell 7 with `pwsh.exe` on `PATH` and run `npm run test:desktop`. This builds the app and checks native window order, input passthrough, workspace isolation, and restart recovery using an isolated profile in `temp/desktop-qa/`. The test briefly moves the mouse and restores its position afterward. Other platforms still need their own native verification.
 
 If a command fails because of an existing repository warning or environment requirement, include the command and relevant output. Do not replace a failing assertion with a conditional skip.
 

@@ -38,6 +38,17 @@ describe('desktop checkpoints', () => {
     vi.unstubAllGlobals()
   })
 
+  it('collapses only when no local handler consumed Escape', async () => {
+    const command = window.mindnotesDesktop!.command
+    window.addEventListener('keydown', (event) => event.preventDefault(), { once: true })
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    await Promise.resolve()
+    expect(command).not.toHaveBeenCalled()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    await Promise.resolve()
+    expect(command).toHaveBeenCalledWith('collapse')
+  })
+
   it.each([
     [true, false, true],
     [false, true, true],

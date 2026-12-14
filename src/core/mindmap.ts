@@ -157,29 +157,35 @@ export function layoutMindmap(elements: CanvasElement[], selectedTopicId: string
     children.set(topic.parentId, siblings)
   }
   const heights = new Map<string, number>()
+  const widths: number[] = []
+  const topicHeight = (topic: MindmapTopic) =>
+    Math.max(topic.shape.h, topic.text.y - topic.shape.y + topic.text.height + 14)
   const visiting = new Set<string>()
-  const measure = (topic: MindmapTopic): number => {
+  const measure = (topic: MindmapTopic, depth: number): number => {
     if (visiting.has(topic.shape.id)) return TOPIC_HEIGHT
     visiting.add(topic.shape.id)
+    widths[depth] = Math.max(widths[depth] ?? 0, topic.shape.w)
     const branches = (children.get(topic.shape.id) ?? []).filter(
       (child) => !visiting.has(child.shape.id)
     )
     const height = Math.max(
-      topic.shape.h,
-      branches.reduce((sum, child) => sum + measure(child), 0) +
+      topicHeight(topic),
+      branches.reduce((sum, child) => sum + measure(child, depth + 1), 0) +
         Math.max(0, branches.length - 1) * VERTICAL_GAP
     )
     heights.set(topic.shape.id, height)
     return height
   }
-  const height = measure(root)
+  const height = measure(root, 0)
+  const columns = [root.shape.x]
+  for (const width of widths) columns.push(columns[columns.length - 1] + width + HORIZONTAL_GAP)
   const positions = new Map<string, { x: number; y: number }>()
   const place = (topic: MindmapTopic, depth: number, top: number) => {
     if (positions.has(topic.shape.id)) return
     const subtreeHeight = heights.get(topic.shape.id) ?? TOPIC_HEIGHT
     positions.set(topic.shape.id, {
-      x: root.shape.x + depth * (TOPIC_WIDTH + HORIZONTAL_GAP),
-      y: top + (subtreeHeight - topic.shape.h) / 2,
+      x: columns[depth],
+      y: top + (subtreeHeight - topicHeight(topic)) / 2,
     })
     let cursor = top
     for (const child of children.get(topic.shape.id) ?? []) {
@@ -187,21 +193,28 @@ export function layoutMindmap(elements: CanvasElement[], selectedTopicId: string
       cursor += (heights.get(child.shape.id) ?? TOPIC_HEIGHT) + VERTICAL_GAP
     }
   }
-  place(root, 0, root.shape.y + root.shape.h / 2 - height / 2)
+  place(root, 0, root.shape.y + (topicHeight(root) - height) / 2)
   const replacements = new Map<string, CanvasElement>()
+  const laidOutShapes = new Map<string, ShapeElement>()
   for (const topic of topics) {
     const position = positions.get(topic.shape.id)
     if (!position) continue
     const dx = position.x - topic.shape.x
     const dy = position.y - topic.shape.y
-    if (dx === 0 && dy === 0) continue
-    replacements.set(topic.shape.id, moveElement(topic.shape, dx, dy))
-    replacements.set(topic.text.id, moveElement(topic.text, dx, dy))
+    const newHeight = topicHeight(topic)
+    const shape =
+      dx === 0 && dy === 0 && topic.shape.h === newHeight
+        ? topic.shape
+        : { ...topic.shape, ...position, h: newHeight }
+    laidOutShapes.set(shape.id, shape)
+    if (shape !== topic.shape) replacements.set(shape.id, shape)
+    if (dx !== 0 || dy !== 0) replacements.set(topic.text.id, moveElement(topic.text, dx, dy))
+  }
+  for (const element of elements) {
+    if (element.type !== 'shape' || (element.kind !== 'line' && element.kind !== 'arrow')) continue
+    const connected = reconnectShape(element, laidOutShapes)
+    if (connected !== element) replacements.set(element.id, connected)
   }
   if (replacements.size === 0) return elements
-  return elements.map((element) => {
-    if (element.type === 'shape' && (element.kind === 'line' || element.kind === 'arrow'))
-      return reconnectShape(element, replacements)
-    return replacements.get(element.id) ?? element
-  })
+  return elements.map((element) => replacements.get(element.id) ?? element)
 }

@@ -272,7 +272,6 @@ function isCanvasState(value: unknown): value is DesktopCanvasState {
     typeof next.size === 'number' &&
     Number.isFinite(next.size) &&
     next.size > 0 &&
-    next.size <= 200 &&
     typeof next.canUndo === 'boolean' &&
     typeof next.canRedo === 'boolean' &&
     typeof next.elementCount === 'number' &&

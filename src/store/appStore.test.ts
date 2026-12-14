@@ -306,6 +306,15 @@ describe('useAppStore', () => {
       expect(useAppStore.getState().saveStatus).toBe('idle')
     })
 
+    it('keeps the recovery draft newer than the saved board after a clock rollback', async () => {
+      const documentId = await useAppStore.getState().createDoc('Clock rollback')
+      const saved = useAppStore.getState().docs.find((doc) => doc.id === documentId)!
+      vi.setSystemTime(saved.updatedAt - 60000)
+      useAppStore.setState({ saveStatus: 'error' })
+      expect(saveRecoveryDraftNow()).toBe(true)
+      expect(loadRecoveryDraft(documentId)?.updatedAt).toBeGreaterThan(saved.updatedAt)
+    })
+
     it('writes an exit recovery draft only while persistence is pending or failed', async () => {
       await useAppStore.getState().createDoc('Recovery guard')
       useAppStore.setState({ saveStatus: 'idle' })

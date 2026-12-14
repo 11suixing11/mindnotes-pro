@@ -93,7 +93,10 @@ export function useDesktopCanvas(commitCurrentTextEdit: () => boolean) {
         useAppStore.getState().activeTextEditingId
       )
         return
-      void bridge.command('collapse')
+      queueMicrotask(() => {
+        if (!event.defaultPrevented && !document.querySelector('[role="dialog"]'))
+          void bridge.command('collapse')
+      })
     }
     window.addEventListener('keydown', handleKey)
     return () => {

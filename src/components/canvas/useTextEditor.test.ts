@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react'
 import { createSessionId, useTextEditor } from './useTextEditor'
 import { useAppStore } from '../../store/appStore'
 import { createDefaultLayer } from '../../store/layers'
+import { createMindmapTopic, getMindmapTopics } from '../../core/mindmap'
 
 function createMockCanvasRef() {
   const canvas = document.createElement('canvas')
@@ -35,6 +36,18 @@ describe('useTextEditor', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
+  })
+
+  it('retains an editable topic after clearing its label', () => {
+    const elements = createMindmapTopic('root', 'Root', 0, 0)
+    const { text } = getMindmapTopics(elements)[0]
+    useAppStore.setState({ elements })
+    const { result } = renderHook(() => useTextEditor(createMockCanvasRef()))
+    act(() => {
+      result.current.startEditText(text.x, text.y, 0, 0, text.color, text)
+      expect(result.current.commitTextEdit('')).toBe(true)
+    })
+    expect(getMindmapTopics(useAppStore.getState().elements)[0].text.content).toBe('')
   })
 
   describe('createSessionId', () => {

@@ -41,6 +41,15 @@ describe('recovery drafts', () => {
     localStorage.clear()
   })
 
+  it('does not report success when a clock rollback excludes the draft from a full journal', () => {
+    for (let index = 0; index < 5; index++) {
+      expect(saveRecoveryDraft(makeDocument(`board-${index}`, 100), 100)).toBe(true)
+    }
+    expect(saveRecoveryDraft(makeDocument('late', 101), 5)).toBe(false)
+    expect(loadRecoveryDraft('late')).toBeNull()
+    expect(loadRecoveryDrafts()).toHaveLength(5)
+  })
+
   it('keeps recovery drafts for multiple documents and clears them independently', () => {
     saveRecoveryDraft(makeDocument('doc-a', 10), 10)
     saveRecoveryDraft(makeDocument('doc-b', 20), 20)

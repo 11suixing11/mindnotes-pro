@@ -1,18 +1,65 @@
 import { _electron as electron, expect } from '@playwright/test'
 import { createRequire } from 'node:module'
 import path from 'node:path'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 
 const require = createRequire(import.meta.url)
 const root = process.cwd()
 if (process.platform !== 'win32')
   throw new Error('This native passthrough smoke test requires Windows and PowerShell 7.')
+try {
+  execFileSync(
+    'pwsh.exe',
+    [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      'exit [int]($PSVersionTable.PSVersion.Major -lt 7)',
+    ],
+    { timeout: 10000, windowsHide: true }
+  )
+} catch (cause) {
+  throw new Error('Install PowerShell 7 and add pwsh.exe to PATH before running test:desktop.', {
+    cause,
+  })
+}
 const qa = path.join(root, 'temp', 'desktop-qa')
 await mkdir(qa, { recursive: true })
 const profile = path.join(qa, `profile-${Date.now()}`)
+const retryEvidence = path.join(profile, 'retry.json')
 const report = { startedAt: new Date().toISOString(), checks: [], diagnostics: [] }
 let application
+
+async function closeIsolatedApp(toolbar) {
+  const current = application
+  const child = current.process()
+  let timer
+  try {
+    const closing = toolbar
+      ? Promise.all([
+          current.waitForEvent('close', { timeout: 12000 }),
+          toolbar
+            .evaluate(() => window.mindnotesDesktop.command('quit'))
+            .catch((error) => {
+              if (!toolbar.isClosed()) throw error
+            }),
+        ])
+      : current.close()
+    await Promise.race([
+      closing,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Isolated Electron shutdown timed out')), 15000)
+      }),
+    ])
+  } catch (error) {
+    if (child.exitCode === null && child.signalCode === null) child.kill()
+    throw error
+  } finally {
+    clearTimeout(timer)
+    application = null
+  }
+}
 
 async function launch() {
   application = await electron.launch({
@@ -144,10 +191,20 @@ try {
     bridge.publishCanvasState({ ...(await bridge.getState()), color: 'navy', size: 2.5 })
   })
   await expect(width).toHaveValue('2.5')
+  await expect
+    .poll(() => toolbar.evaluate(async () => (await window.mindnotesDesktop.getState()).color))
+    .toBe('')
+  await board.evaluate(async () => {
+    const bridge = window.mindnotesDesktop
+    bridge.publishCanvasState({ ...(await bridge.getState()), color: '#e5484d', size: 201 })
+  })
+  await expect(width).toHaveValue('201')
   await expect(toolbar.getByRole('button', { name: '撤销', exact: true })).toBeEnabled()
   await width.selectOption('8')
   await expect(width).toHaveValue('8')
-  report.checks.push({ name: 'toolbar preserves short and custom colors, history, and widths' })
+  report.checks.push({
+    name: 'toolbar expands short hex, clears named colors and retains history and custom widths',
+  })
 
   await toolbar.getByRole('button', { name: '屏幕批注', exact: true }).click()
   await expect(annotation.locator('#main-canvas')).toBeVisible()
@@ -167,6 +224,7 @@ try {
   })
   expect(transparent.pixel[3]).toBe(0)
   expect(transparent.body).toBe('rgba(0, 0, 0, 0)')
+  expect(transparent.shell).toBe('rgba(0, 0, 0, 0)')
   expect(transparent.grid).toBe('none')
   await toolbar.getByRole('button', { name: '画笔', exact: true }).click()
   await annotation.mouse.move(400, 260)
@@ -371,8 +429,7 @@ try {
   report.checks.push({
     name: 'annotation dialogs work, board content is isolated, and collapse leaves only the launcher',
   })
-  await application.close()
-  application = null
+  await closeIsolatedApp()
 
   ;({ toolbar, board, annotation } = await launch())
   await toolbar.getByRole('button', { name: '展开悬浮白板' }).click()
@@ -387,18 +444,29 @@ try {
   report.checks.push({
     name: 'independent board and annotation contents both survive native app restart',
   })
-  await application.evaluate(({ BrowserWindow, dialog }) => {
+  await application.evaluate(({ BrowserWindow, dialog, ipcMain }, evidencePath) => {
     const target = BrowserWindow.getAllWindows().find((window) =>
       window.getTitle().includes('屏幕批注')
     ).webContents
     const originalSend = target.send.bind(target)
     const originalDialog = dialog.showMessageBox
     const answers = [0, 1]
-    let missed = 0
+    const missed = []
+    let retryId
+    ipcMain.on('desktop:flush-complete', (event, requestId, saved) => {
+      if (event.sender === target && requestId === retryId && saved === true) {
+        process
+          .getBuiltinModule('fs')
+          .writeFileSync(evidencePath, JSON.stringify({ missed, retryId }))
+      }
+    })
     target.send = (channel, ...args) => {
-      if (channel === 'desktop:canvas-action' && args[0]?.type === 'flush' && missed < 2) {
-        missed++
-        return
+      if (channel === 'desktop:canvas-action' && args[0]?.type === 'flush') {
+        if (missed.length < 2) {
+          missed.push(args[0].requestId)
+          return
+        }
+        retryId = args[0].requestId
       }
       return originalSend(channel, ...args)
     }
@@ -406,23 +474,22 @@ try {
       if (options.cancelId !== 0 || options.defaultId !== 0) throw new Error('Unsafe quit default')
       const response = answers.shift()
       if (!answers.length) {
-        target.send = originalSend
         dialog.showMessageBox = originalDialog
       }
       return { response, checkboxChecked: false }
     }
-  })
+  }, retryEvidence)
   await toolbar.evaluate(() => window.mindnotesDesktop.command('quit'))
   await expect(annotation.locator('#main-canvas')).toBeVisible()
   await expect(toolbar.getByRole('status')).toContainText('保存失败')
   expect(
     await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)
   ).toBe(3)
-  const closed = application.waitForEvent('close', { timeout: 12000 })
-  await toolbar.evaluate(() => window.mindnotesDesktop.command('quit')).catch(() => {})
-  await closed
-  application = null
-  report.checks.push({ name: 'quit timeouts retain the workspace until a confirmed retry' })
+  await closeIsolatedApp(toolbar)
+  const retry = JSON.parse(await readFile(retryEvidence, 'utf8'))
+  expect(retry.missed).toHaveLength(2)
+  expect(retry.retryId).toBeGreaterThan(Math.max(...retry.missed))
+  report.checks.push({ name: 'quit timeouts retain the workspace until a confirmed retry', retry })
 
   ;({ toolbar, board } = await launch())
   await toolbar.evaluate(() => window.mindnotesDesktop.command('board'))
@@ -451,10 +518,7 @@ try {
   await expect(toolbar.getByRole('status')).toContainText('保存失败')
   await toolbar.getByRole('button', { name: '导出当前画布' }).click()
   await expect(board.getByRole('dialog', { name: '文件操作' })).toBeVisible()
-  const discarded = application.waitForEvent('close', { timeout: 12000 })
-  await toolbar.evaluate(() => window.mindnotesDesktop.command('quit')).catch(() => {})
-  await discarded
-  application = null
+  await closeIsolatedApp(toolbar)
   report.checks.push({ name: 'failed saves allow export, then explicit discard on quit' })
   report.success = true
 } catch (error) {
@@ -462,7 +526,7 @@ try {
   report.error = error.stack
   console.error(error)
 } finally {
-  if (application) await application.close().catch(() => {})
+  if (application) await closeIsolatedApp().catch((error) => report.diagnostics.push(error.message))
   report.finishedAt = new Date().toISOString()
   await writeFile(path.join(qa, 'report.json'), JSON.stringify(report, null, 2))
   console.log(

@@ -163,6 +163,7 @@ export default function Canvas({ transparent = false }: { transparent?: boolean 
       textRecoveryDirtyRef.current = false
       clearActiveTextRecoveryDraft()
       editingTextRef.current = null
+      useAppStore.getState().setActiveTextEditingId(null)
     }
     return committed
   }, [flushTextRecoveryCheckpoint, textRef])

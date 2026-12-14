@@ -190,7 +190,7 @@ function createRecoveryDocument(state: StoreState): CanvasDoc | null {
     backgroundImage: state.backgroundImage,
     folderId: currentStateDoc?.folderId ?? null,
     createdAt: currentStateDoc?.createdAt ?? Date.now(),
-    updatedAt: Date.now(),
+    updatedAt: Math.max(Date.now(), (currentStateDoc?.updatedAt ?? 0) + 1),
     undoStack: state.undoStack,
     redoStack: state.redoStack,
   }
@@ -258,7 +258,6 @@ export function saveActiveTextRecoveryDraftNow(draft: ActiveTextRecoveryDraft): 
   return saveRecoveryDraft({
     ...document,
     elements,
-    updatedAt: Date.now(),
   })
 }
 
