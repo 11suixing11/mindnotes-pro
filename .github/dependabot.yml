@@ -17,14 +17,16 @@ updates:
     commit-message:
       prefix: 'chore(deps)'
     groups:
-      react-major:
+      react:
         patterns:
           - 'react'
           - 'react-dom'
           - '@types/react'
           - '@types/react-dom'
-        update-types:
-          - 'major'
+      vitest:
+        patterns:
+          - 'vitest'
+          - '@vitest/coverage-v8'
       typescript-toolchain-major:
         patterns:
           - 'typescript'
