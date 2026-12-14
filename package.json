@@ -114,7 +114,7 @@
   "dependencies": {
     "@streamparser/json": "^0.0.26",
     "jspdf": "^4.2.1",
-    "lucide-react": "^1.33.0",
+    "lucide-react": "^1.49.0",
     "perfect-freehand": "^1.2.2",
     "pngjs": "^7.0.0",
     "react": "^19.2.8",
