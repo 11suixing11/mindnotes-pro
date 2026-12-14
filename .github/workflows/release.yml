@@ -92,8 +92,8 @@ jobs:
             $file = Get-Item -LiteralPath "release/mindnotes-pro-v$version-windows-x64-$variant.exe"
             if ($file.Length -eq 0) { throw "Empty package $variant" }
             $rawProductVersion = [string]$file.VersionInfo.ProductVersion
-            $productVersion = $rawProductVersion -replace '\.0+$', ''
-            if ($productVersion -ne $version) {
+            $versionMatch = [regex]::Match($rawProductVersion.Trim(), '^(?<version>\d+\.\d+\.\d+)(?:\.0)*$')
+            if (-not $versionMatch.Success -or $versionMatch.Groups['version'].Value -ne $version) {
               throw "Wrong package version $variant (expected '$version', got '$rawProductVersion')"
             }
           }
