@@ -1,163 +1,96 @@
 <div align="center">
-  <img src="public/icons/icon-192x192.png" width="88" alt="MindNotes Pro icon" />
-  <h1>MindNotes Pro</h1>
-  <p><strong>A floating desktop whiteboard for screen annotation, freehand drawing, and mind maps.</strong></p>
-  <p>No account, cloud workspace, or drawing analytics. Open the canvas and work.</p>
+  <img src=".github/cover.svg" width="100%" alt="MindNotes Pro — local-first whiteboard" />
+  <p><strong>Draw over a slide, sketch on a blank board, or turn an outline into a mind map.</strong><br />Your work stays on your device. No account required.</p>
   <p>
-    <a href="https://11suixing11.github.io/mindnotes-pro"><strong>Open the web app</strong></a>
-    ·
-    <a href="README_CN.md">中文</a>
-    ·
-    <a href="README_JA.md">日本語</a>
+    <a href="https://11suixing11.github.io/mindnotes-pro/"><img src="https://img.shields.io/badge/Open_web_app-0f7d78?style=for-the-badge" alt="Open web app" /></a>
+    <a href="https://github.com/11suixing11/mindnotes-pro/releases/download/v5.2.0/mindnotes-pro-v5.2.0-windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows_x64-514bb8?style=for-the-badge" alt="Download the Windows x64 installer" /></a>
+    <a href="https://github.com/11suixing11/mindnotes-pro/releases/tag/v5.2.0"><img src="https://img.shields.io/badge/All_downloads-v5.2.0-1b4356?style=for-the-badge" alt="All v5.2.0 downloads" /></a>
   </p>
-  <p>
-    <a href="https://github.com/11suixing11/mindnotes-pro/actions/workflows/ci.yml"><img src="https://github.com/11suixing11/mindnotes-pro/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
-    <img src="https://img.shields.io/badge/version-5.1.2-0f766e" alt="Version 5.1.2" />
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2563eb" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/storage-local--first-16a34a" alt="Local-first storage" />
-  </p>
+  <p><strong>English</strong> · <a href="README_CN.md">简体中文</a> · <a href="README_JA.md">日本語</a> &nbsp; | &nbsp; <a href="CHANGELOG.md">What's new</a> · <a href="https://github.com/11suixing11/mindnotes-pro/issues">Feedback</a></p>
 </div>
 
-<p align="center">
-  <img src=".github/floating-toolbar.png" width="700" alt="Floating toolbar with screen annotation, board, drawing, and mind-map controls" />
-</p>
+## Pick a workspace
 
-<p align="center">
-  <img src=".github/mindmap-board.png" width="900" alt="Independent desktop whiteboard with an editable mind map and topic controls" />
-</p>
+| Where you work  | Get started                                                                                                                                                                                                                                                     | What you get                                                                                  |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Browser         | [Open the canvas](https://11suixing11.github.io/mindnotes-pro/)                                                                                                                                                                                                 | Drawing, editable diagrams and offline use after the first load.                              |
+| Windows x64     | [Installer](https://github.com/11suixing11/mindnotes-pro/releases/download/v5.2.0/mindnotes-pro-v5.2.0-windows-x64-setup.exe) · [Portable](https://github.com/11suixing11/mindnotes-pro/releases/download/v5.2.0/mindnotes-pro-v5.2.0-windows-x64-portable.exe) | A floating launcher, transparent annotations and a separate always-on-top board.              |
+| Linux x64       | [AppImage](https://github.com/11suixing11/mindnotes-pro/releases/download/v5.2.0/mindnotes-pro-v5.2.0.AppImage)                                                                                                                                                 | Make the file executable before opening. Overlay behavior depends on the desktop environment. |
+| Your own server | [Static web build](https://github.com/11suixing11/mindnotes-pro/releases/download/v5.2.0/mindnotes-pro-v5.2.0.tar.gz)                                                                                                                                           | Extract and serve over HTTPS. No application backend required.                                |
 
-## Floating desktop workspace
+The interface is in Simplified Chinese. The Windows builds are unsigned. Check your download against [SHA256SUMS](https://github.com/11suixing11/mindnotes-pro/releases/download/v5.2.0/SHA256SUMS). The portable app saves to the local user profile. To move your work to another computer, export a JSON backup.
 
-The Electron app starts as an always-on-top launcher. Expand it to switch between a transparent screen-annotation canvas and a resizable independent board. The annotation layer can forward mouse input to the apps underneath while keeping the floating controls interactive. Drag the toolbar header or the launcher's corner grip to reposition it.
+## Draw over a presentation
 
-- `Ctrl+Alt+W`: show or collapse the workspace. `Ctrl+Alt+D`: toggle annotation mouse passthrough.
-- The tray menu opens either workspace or quits the app. Closing the board collapses it.
-- Board and annotation content use independent persistent Electron sessions, including recovery drafts.
-- Create a mind map, then select a topic and use `Tab` for a child or `Enter` for a sibling. Double-click a topic to edit its label; use **整理** to reflow the tree.
-- Drawing and mind maps remain available in the browser; native always-on-top and mouse passthrough require Electron.
+<p align="center"><img src=".github/floating-toolbar.png" width="700" alt="Floating toolbar with annotation, board, pen, eraser, color, undo and mind map controls" /></p>
 
-Run `npm ci --include=dev` and `npm run dev:desktop`. Use `npm run build:desktop` for a platform package. This iteration uses right-facing tree layouts; `.xmind` files, collapsed branches, simultaneous multi-display annotations, laser pointers, and screen captures are not implemented. Exports contain the drawing, not a capture of the underlying desktop.
+1. Click the floating **M** and choose **屏幕批注** to write over the display under your pointer.
+2. Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>D</kbd> to click through the ink and advance a slide. Press again to draw.
+3. Choose **白板** for a resizable board. Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>W</kbd> to collapse or reopen the workspace. Use the tray menu to quit.
 
-The floating workspace and mind maps are an unreleased development preview. The UI takes inspiration from Excalidraw's free canvas and object editing and XMind's topic/branch workflow.
+The board and annotation layer keep separate drawings, undo histories and recovery drafts. An export includes your marks. The slide underneath stays out of the file.
 
-## What v5 delivers
+## Plan a night under the stars
 
-MindNotes Pro starts on a blank, immediately usable canvas. It focuses on a small set of complete workflows instead of disconnected demos.
+Choose **思维导图** on the web or **导图** in the floating toolbar. Double-click the center topic to rename it. Select a topic and press <kbd>Tab</kbd> for a child or <kbd>Enter</kbd> for a sibling. **整理** lays out the branches again.
 
-| Area        | Current behavior                                                                                              |
-| ----------- | ------------------------------------------------------------------------------------------------------------- |
-| Drawing     | Freehand brush presets, pressure-aware strokes, rectangles, circles, lines, arrows, text, and images          |
-| Editing     | Selection, move, resize, rotate, group, lock, copy/paste, undo/redo, and predictable partial-stroke erasing   |
-| Workspace   | One focused board with layers, backgrounds, grid, snapping, and zoom                                          |
-| Templates   | Five built-in editable templates plus reusable custom templates made from canvas content                      |
-| Persistence | The current board is autosaved in IndexedDB, with preferences and custom templates stored locally             |
-| Portability | Full-content PNG, JPEG, PDF, and SVG exports; strict v5 JSON backups; v4, v3, and legacy JSON import          |
-| Runtimes    | Browser / offline PWA; sandboxed Electron floating toolbar, transparent annotations, and an independent board |
+<p align="center"><img src=".github/stargazing.png" width="900" alt="MindNotes Pro desktop board with a stargazing plan grouped by when to go, where to go and what to bring" /></p>
 
-## Local-first means local
+**Try it with text.** Copy the three lines below and press <kbd>Ctrl</kbd> + <kbd>V</kbd> on the canvas. If clipboard access is unavailable, choose **文件 → 粘贴 Mermaid 代码**, paste the code and select **生成到画布**. You can move the resulting shapes and edit their labels.
 
-- The current board is stored in the browser origin's IndexedDB database, `mindnotes-pro-v5`.
-- v4 documents are imported read-only on first startup when available; the original `mindnotes-pro-v4` database is never deleted.
-- The app does not provide an account system, hosted sync, or real-time collaboration.
-- Clearing browser site data can remove the local board. Export a JSON backup for important work.
-- JSON import replaces the current board in place; it never opens a second board.
-- A previous `mindnotes-drawing-data` local-storage document is migrated on the first empty v5 startup when possible.
+```text
+flowchart LR
+  A[Check the sky] --> B{Clear?}
+  B -->|Yes| C[Go stargazing]
+```
 
-## Quick start
+The importer supports a subset of Mermaid flowcharts and mind maps. Native mind maps grow to the right. Branch folding and `.xmind` files are unsupported.
 
-Requirements: Node.js `>=22.22.2` and npm.
+## From sketch to handout
+
+| Task                 | Tools                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Sketch               | Pen pressure and response, eraser tip and side-button settings on supported tablets, shapes, text and images. |
+| Organize             | Layers, grouping, alignment, locking, snap, grids, five built-in templates and custom templates.              |
+| Annotate a worksheet | Import a background image and choose cover or tile placement.                                                 |
+| Share                | Export the full visible content as transparent PNG, JPEG, PDF or SVG, independent of the current zoom.        |
+
+> [!IMPORTANT]
+> **Back up before upgrading or clearing site data.** Choose **文件 → JSON 备份**. The browser keeps one board per origin in IndexedDB. Desktop data is separate. Importing replaces the current board after validation. There is no account, hosted sync or drawing analytics.
+
+<details>
+<summary><strong>Run from source and verify a build</strong></summary>
+
+Use Node.js 22.22.2 or newer and npm.
 
 ```bash
 git clone https://github.com/11suixing11/mindnotes-pro.git
 cd mindnotes-pro
-npm ci
+npm ci --include=dev
 npm run dev
 ```
 
-Vite serves the app at [http://localhost:3000](http://localhost:3000).
+Open [localhost:3000](http://localhost:3000) or use `npm run dev:desktop` to start Vite and Electron together.
 
-## Useful commands
+| Command                                    | Purpose                                                                                 |
+| ------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `npm run check`                            | Lint, type checks, dependency boundaries, unit tests and production web build           |
+| `npx playwright install chromium`          | Install the browser for the first E2E run                                               |
+| `npm run test:e2e`                         | Build and exercise browser workflows                                                    |
+| `npm run test:desktop`                     | Verify native window order, input passthrough and recovery on Windows with PowerShell 7 |
+| `npm run build:desktop -- --publish never` | Package the current platform into `release/`                                            |
 
-| Command                 | Purpose                                                    |
-| ----------------------- | ---------------------------------------------------------- |
-| `npm run dev`           | Start the browser development server                       |
-| `npm run build`         | Type-check and build the web app                           |
-| `npm run preview`       | Preview the production web build                           |
-| `npm run test:run`      | Run the Vitest suite once                                  |
-| `npm run test:coverage` | Run unit and integration tests with coverage thresholds    |
-| `npm run test:e2e`      | Build and run critical Chromium user journeys              |
-| `npm run test:desktop`  | Build and verify native Windows floating-window workflows  |
-| `npm run lint`          | Run ESLint over the application source                     |
-| `npm run check`         | Run lint, tests, web build, and Electron type-checking     |
-| `npm run dev:desktop`   | Start Vite and the Electron shell together                 |
-| `npm run build:desktop` | Build the web app and package the current desktop platform |
+The desktop test uses `temp/desktop-qa/`, briefly moves the pointer and restores it. For unit tests use `NODE_ENV=test`. On Node 26 set `NODE_OPTIONS=--no-experimental-webstorage` to avoid conflicts with jsdom.
 
-Install the Playwright browser once before the first local E2E run:
+</details>
 
-```bash
-npx playwright install chromium
-```
+<details>
+<summary><strong>Storage, migration and recovery</strong></summary>
 
-The native Windows smoke test uses an isolated profile in `temp/desktop-qa/`. It opens test windows and briefly moves the mouse to verify input passthrough, then restores the pointer position. Reports and screenshots are written to that directory.
+The current database is `mindnotes-pro-v5`. On first use, v5 can read the old v4 database without deleting it. An empty installation can also recover earlier `mindnotes-drawing-data` content when available. JSON import accepts v5 backups and supported legacy formats. Malformed files produce a visible error. Keep a separate backup before replacing a board.
 
-On Node 26, set `NODE_OPTIONS=--no-experimental-webstorage` when running unit tests to avoid a native Web Storage/jsdom conflict. React tests should use `NODE_ENV=test`.
+</details>
 
-## Export and recovery
+## Project
 
-Visual exports are rendered from the complete visible document bounds, not from the current pan and zoom. PNG keeps transparency; JPEG and PDF use the document background; SVG keeps vector content where possible.
-
-The v5 JSON backup contract is intentionally explicit:
-
-```json
-{
-  "format": "mindnotes-pro-backup",
-  "version": 5,
-  "exportedAt": "2026-07-31T00:00:00.000Z",
-  "document": {
-    "title": "Project board",
-    "elements": [],
-    "layers": [],
-    "activeLayerId": "layer-default",
-    "bgColor": "#ffffff",
-    "backgroundStyle": "plain"
-  }
-}
-```
-
-Malformed or unsupported backups fail with a visible error. Importing does not silently discard the open document.
-
-## Architecture
-
-```text
-src/
-├── canvas/        Rendering, geometry, brushes, and export helpers
-├── components/    React UI and browser interaction orchestration
-├── eraser/        Simple geometry eraser and spatial index
-├── keyboard/      Shortcut definitions and matching
-├── store/         Zustand slices, IndexedDB persistence, schema, and backups
-└── templates/     Built-in and custom editable templates
-
-electron/
-├── main.mts       Floating toolbar, annotations, independent board, tray, and shortcuts
-└── preload.cts    Restricted IPC bridge for sandboxed renderers
-
-e2e/               Playwright critical user journeys
-```
-
-See [ARCHITECTURE.md](ARCHITECTURE.md) for ownership rules and current refactor priorities.
-
-## Product boundary
-
-The project deliberately does not include hosted cloud storage, accounts, telemetry over document content, or real-time multiplayer editing. Those features would change the privacy and maintenance model and are not current goals.
-
-The highest-priority engineering work is reliability: smaller pointer/rendering modules, stronger accessibility, large-document performance evidence, and release automation. See [ROADMAP.md](ROADMAP.md).
-
-## Contributing
-
-Focused bug fixes, regression tests, accessibility improvements, and clear documentation changes are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
-
-Security reports should follow [SECURITY.md](SECURITY.md). Project changes are recorded in [CHANGELOG.md](CHANGELOG.md).
-
-## License
-
-[MIT](LICENSE)
+[Contributing](CONTRIBUTING.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md) · [MIT license](LICENSE)

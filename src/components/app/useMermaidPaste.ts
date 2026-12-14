@@ -1,12 +1,15 @@
 import { useEffect } from 'react'
 import { useAppStore } from '../../store/appStore'
-import { useToastStore } from '../../store/toastStore'
-import { importMermaidDiagram } from '../../core/mermaidImport'
-import { insertTemplateIntoCanvas } from '../templates/templateInsertion'
-import type { CanvasTemplate } from '../../templates/canvasTemplates'
+import { isInteractiveShortcutTarget } from '../../keyboard/shortcuts'
+import { isMermaidDiagramSource } from '../../core/mermaidImport'
+import { insertMermaidDiagram } from '../mermaid-import/insertMermaidDiagram'
 
 /** 豆包 / ChatGPT 等生成的图几乎都是 Mermaid：粘贴即导入。 */
-const MERMAID_START_RE = /^\s*(?:```[a-z]*\s*)?(?:flowchart|graph|mindmap)\b/
+export function pasteMermaidDiagram(text: string): boolean {
+  if (!isMermaidDiagramSource(text)) return false
+  insertMermaidDiagram(text)
+  return true
+}
 
 /**
  * Global paste listener: pasting Mermaid source anywhere on the canvas
@@ -16,33 +19,10 @@ const MERMAID_START_RE = /^\s*(?:```[a-z]*\s*)?(?:flowchart|graph|mindmap)\b/
 export function useMermaidPaste(): void {
   useEffect(() => {
     const onPaste = (event: ClipboardEvent) => {
+      if (event.defaultPrevented || isInteractiveShortcutTarget(event.target)) return
       if (useAppStore.getState().activeTextEditingId) return
       const text = event.clipboardData?.getData('text/plain') ?? ''
-      if (!MERMAID_START_RE.test(text)) return
-
-      event.preventDefault()
-      const outcome = importMermaidDiagram(text)
-      const toast = useToastStore.getState().show
-      if (!outcome.ok) {
-        toast(outcome.error, 'warning')
-        return
-      }
-      const template: CanvasTemplate = {
-        id: 'mermaid-paste',
-        name: 'Mermaid 导入',
-        description: 'AI 生成的图表',
-        category: 'diagram',
-        width: outcome.result.width,
-        height: outcome.result.height,
-        elements: outcome.result.elements,
-        createdAt: Date.now(),
-      }
-      const inserted = insertTemplateIntoCanvas(template)
-      if (inserted.length === 0) {
-        toast('这张图没有可绘制的内容', 'warning')
-        return
-      }
-      toast(`已从 Mermaid 生成 ${outcome.result.nodeCount} 个节点`, 'success')
+      if (pasteMermaidDiagram(text)) event.preventDefault()
     }
     window.addEventListener('paste', onPaste)
     return () => window.removeEventListener('paste', onPaste)

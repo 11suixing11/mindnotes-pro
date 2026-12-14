@@ -7,14 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.2.0] - 2026-12-14
+
+**悬浮白板与思维导图** · 桌面端启动后点击悬浮按钮，选择「屏幕批注」或「白板」。按 `Ctrl+Alt+W` 呼出或收起，批注时按 `Ctrl+Alt+D` 操作下方应用。网页版也能创建导图、粘贴 Mermaid 图表和导入背景图。升级前请先导出 JSON 备份。
+
 ### Added
 
+- Windows x64 installer and portable executable alongside the Linux AppImage and static web archive, with SHA-256 checksums for all four downloads.
 - Floating desktop launcher and toolbar with transparent screen annotations, native mouse passthrough, an independent always-on-top board, tray controls, and global show/collapse shortcuts.
 - Separate persistent Electron sessions for annotations and the board, with save checkpoints on collapse, workspace changes, and normal quit.
 - Editable mind-map topics with child/sibling commands, Tab/Enter canvas shortcuts, bound branches, automatic tree layout, undo/redo, and existing JSON backup compatibility.
 - A redesigned empty-canvas quick-start experience.
 - Background image import with cover and tile placement.
 - Paste support for Mermaid diagrams as editable canvas elements.
+- Pen settings for pressure response, eraser tips, and side-button panning or erasing on supported devices.
 
 ### Changed
 
@@ -23,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The canvas paste shortcut now recognizes Mermaid text. Pasting into the import dialog leaves the code available for editing until you confirm.
+- The Mermaid import function now lives in one shared module for keyboard paste, direct canvas paste, and the import dialog.
+- Left-to-right Mermaid diagrams now keep siblings apart and handle loops when assigning ranks.
 - Persistent toolbar, status, and first-use surfaces no longer use live backdrop blur, avoiding Chromium repaint flashes over the canvas.
 - Canvas shortcuts remain available immediately after a dialog or chrome control closes.
 - The accessibility element list no longer fires global shortcuts twice.
@@ -30,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Updated the desktop runtime to Electron 43.8.1 and DOMPurify to 3.5.1.
 - Updated the vulnerable transitive development dependencies `js-yaml`, `joi`, and `undici` to patched releases.
 
 ## [5.1.2] - 2026-09-25
@@ -381,6 +391,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Basic canvas with undo/redo
 - LocalStorage persistence
 
+[Unreleased]: https://github.com/11suixing11/mindnotes-pro/compare/v5.2.0...HEAD
+[5.2.0]: https://github.com/11suixing11/mindnotes-pro/compare/v5.1.2...v5.2.0
 [5.1.2]: https://github.com/11suixing11/mindnotes-pro/compare/v5.1.1...v5.1.2
 [5.1.1]: https://github.com/11suixing11/mindnotes-pro/compare/v5.1.0...v5.1.1
 [5.1.0]: https://github.com/11suixing11/mindnotes-pro/compare/v5.0.1...v5.1.0

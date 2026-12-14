@@ -8,6 +8,8 @@ import { useAppStore } from '../../store/appStore'
 import { useViewStore } from '../../store/useViewStore'
 import { createRuntimeId } from '../../store/runtimeId'
 import { useToastStore } from '../../store/toastStore'
+import { isMermaidDiagramSource } from '../../core/mermaidImport'
+import { insertMermaidDiagram } from '../mermaid-import/insertMermaidDiagram'
 
 export function getViewportCenter(): { x: number; y: number } {
   const viewBox = useViewStore.getState().viewBox
@@ -83,6 +85,14 @@ export async function pasteClipboardImageOrCanvasSelection(): Promise<void> {
         const reader = new FileReader()
         reader.onload = () => pasteImageAtViewportCenter(reader.result as string)
         reader.readAsDataURL(blob)
+        return
+      }
+    }
+    const textItem = items.find((item) => item.types.includes('text/plain'))
+    if (textItem) {
+      const text = await (await textItem.getType('text/plain')).text()
+      if (isMermaidDiagramSource(text)) {
+        insertMermaidDiagram(text)
         return
       }
     }

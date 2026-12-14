@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v5.0.1'
+const CACHE_VERSION = 'v5.2.0'
 const STATIC_CACHE = `mindnotes-static-${CACHE_VERSION}`
 const RUNTIME_CACHE = `mindnotes-runtime-${CACHE_VERSION}`
 const BUILD_PRECACHE = /* __MINDNOTES_PRECACHE__ */ []
@@ -38,7 +38,9 @@ function isNavigationRequest(request) {
 
 function isStaticAsset(url) {
   const pathname = url.pathname.toLowerCase()
-  return pathname.endsWith('/') || STATIC_EXTENSIONS.some((extension) => pathname.endsWith(extension))
+  return (
+    pathname.endsWith('/') || STATIC_EXTENSIONS.some((extension) => pathname.endsWith(extension))
+  )
 }
 
 self.addEventListener('install', (event) => {
@@ -126,9 +128,10 @@ self.addEventListener('fetch', (event) => {
         }
         return response
       })
-      .catch(async () =>
-        (await caches.match(request, { ignoreVary: true })) ||
-        new Response('资源暂时不可用', { status: 503 })
+      .catch(
+        async () =>
+          (await caches.match(request, { ignoreVary: true })) ||
+          new Response('资源暂时不可用', { status: 503 })
       )
   )
 })
