@@ -18,7 +18,7 @@ import {
   X,
   Presentation,
 } from 'lucide-react'
-import type { DesktopCanvasCommand, DesktopTool } from '../../application/ports/desktopBridge'
+import type { DesktopToolbarCommand, DesktopTool } from '../../application/ports/desktopBridge'
 import { useDesktopState } from './useDesktopState'
 
 const TOOLS: Array<{ tool: DesktopTool; label: string; icon: typeof PenLine }> = [
@@ -31,12 +31,13 @@ const TOOLS: Array<{ tool: DesktopTool; label: string; icon: typeof PenLine }> =
   { tool: 'arrow', label: '箭头', icon: ArrowUpRight },
 ]
 const COLORS = ['#e5484d', '#f5a524', '#30a46c', '#0091ff', '#8e4ec6', '#202020', '#ffffff']
+const WIDTHS = [2, 4, 8, 12, 16]
 
 export default function FloatingToolbar() {
   const state = useDesktopState()
   const bridge = window.mindnotesDesktop
-  const send = (command: DesktopCanvasCommand) => {
-    void bridge?.canvasCommand(command)
+  const send = (command: DesktopToolbarCommand) => {
+    void bridge?.canvasCommand(command, state.mode)
   }
 
   if (!state.expanded)
@@ -149,13 +150,15 @@ export default function FloatingToolbar() {
         </div>
         <select
           aria-label="笔画粗细"
-          value={[2, 4, 8, 12].includes(state.size) ? state.size : 4}
+          value={state.size}
           onChange={(event) => send({ type: 'size', size: Number(event.target.value) })}
         >
           <option value={2}>细 2</option>
           <option value={4}>中 4</option>
           <option value={8}>粗 8</option>
           <option value={12}>加粗 12</option>
+          <option value={16}>特粗 16</option>
+          {!WIDTHS.includes(state.size) && <option value={state.size}>{state.size} 像素</option>}
         </select>
         <span className="floating-separator" />
         <button

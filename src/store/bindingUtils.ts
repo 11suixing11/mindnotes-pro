@@ -1,6 +1,8 @@
 // 箭头绑定工具函数
 // 专业白板标准功能：箭头端点吸附到形状边缘，移动形状时箭头自动跟随
 import type { CanvasElement, ShapeElement, Binding } from './types'
+import { reconnectShape } from '../core/geometry'
+export { getBindingPosition } from '../core/geometry'
 
 /** 吸附距离阈值（像素） */
 export const SNAP_DISTANCE = 25
@@ -86,14 +88,6 @@ export function tryBindToShape(
 }
 
 /**
- * 根据绑定信息计算实际坐标
- */
-export function getBindingPosition(shape: ShapeElement, binding: Binding): [number, number] {
-  const { x, y, w, h } = shape
-  return [x + w * binding.anchorX, y + h * binding.anchorY]
-}
-
-/**
  * 获取形状的所有绑定箭头
  */
 export function getArrowsBoundToShape(shapeId: string, elements: CanvasElement[]): ShapeElement[] {
@@ -117,45 +111,14 @@ export function updateBoundArrows(
   idToElement: Map<string, CanvasElement>
 ): { id: string; newEl: ShapeElement }[] {
   const updates: { id: string; newEl: ShapeElement }[] = []
+  const target = idToElement.get(movedShapeId)
+  if (!target) return updates
+  const moved = new Map([[movedShapeId, target]])
   const boundArrows = getArrowsBoundToShape(movedShapeId, elements)
 
   for (const arrow of boundArrows) {
-    let newX = arrow.x
-    let newY = arrow.y
-    let newW = arrow.w
-    let newH = arrow.h
-
-    // 更新起点位置
-    if (arrow.startBinding?.targetId === movedShapeId) {
-      const targetShape = idToElement.get(arrow.startBinding.targetId) as ShapeElement
-      if (targetShape) {
-        const [newStartX, newStartY] = getBindingPosition(targetShape, arrow.startBinding)
-        // 线条/箭头的起点是 (x, y)，终点是 (x+w, y+h)
-        const dx = newStartX - arrow.x
-        const dy = newStartY - arrow.y
-        newX = newStartX
-        newY = newStartY
-        newW -= dx
-        newH -= dy
-      }
-    }
-
-    // 更新终点位置
-    if (arrow.endBinding?.targetId === movedShapeId) {
-      const targetShape = idToElement.get(arrow.endBinding.targetId) as ShapeElement
-      if (targetShape) {
-        const [newEndX, newEndY] = getBindingPosition(targetShape, arrow.endBinding)
-        newW = newEndX - newX
-        newH = newEndY - newY
-      }
-    }
-
-    if (newX !== arrow.x || newY !== arrow.y || newW !== arrow.w || newH !== arrow.h) {
-      updates.push({
-        id: arrow.id,
-        newEl: { ...arrow, x: newX, y: newY, w: newW, h: newH },
-      })
-    }
+    const newEl = reconnectShape(arrow, moved)
+    if (newEl !== arrow) updates.push({ id: arrow.id, newEl })
   }
 
   return updates

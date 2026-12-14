@@ -15,7 +15,6 @@ import { useAppLifecycle } from './components/app/useAppLifecycle'
 import { useMermaidPaste } from './components/app/useMermaidPaste'
 import FirstUseNotice from './components/app/FirstUseNotice'
 import { DesktopBoardHeader } from './components/desktop/FloatingToolbar'
-import { useDesktopCanvas } from './components/desktop/useDesktopCanvas'
 import MindmapTools from './components/mindmap/MindmapTools'
 
 export default function App() {
@@ -28,7 +27,6 @@ export default function App() {
   const handleShortcutsClose = useCallback(() => setShortcutsOpen(false), [])
   const { canInstall, installApp } = useAppLifecycle(handleShortcutsToggle)
   useMermaidPaste()
-  useDesktopCanvas()
   const desktopRole = window.mindnotesDesktop?.role
   const annotation = desktopRole === 'annotation'
 

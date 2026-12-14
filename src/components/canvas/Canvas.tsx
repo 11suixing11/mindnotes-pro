@@ -25,6 +25,7 @@ import {
   saveActiveTextRecoveryDraftNow,
 } from '../../store/saveManager'
 import { ExportMenu } from '../export-menu'
+import { useDesktopCanvas } from '../desktop/useDesktopCanvas'
 
 const TEXT_RECOVERY_CHECKPOINT_DELAY = 350
 const TEXT_RECOVERY_CHECKPOINT_MAX_WAIT = 1250
@@ -165,6 +166,8 @@ export default function Canvas({ transparent = false }: { transparent?: boolean 
     }
     return committed
   }, [flushTextRecoveryCheckpoint, textRef])
+
+  useDesktopCanvas(commitCurrentTextEdit)
 
   const scheduleTextEditCommit = useCallback(
     (session: number, force = false) => {
@@ -425,7 +428,7 @@ export default function Canvas({ transparent = false }: { transparent?: boolean 
     <>
       <div
         ref={containerRef}
-        className="canvas-surface canvas-grid-bg"
+        className={transparent ? 'canvas-surface' : 'canvas-surface canvas-grid-bg'}
         onDrop={handleDrop}
         onDragOver={handleDragOver}
         onContextMenu={handleContextMenu}

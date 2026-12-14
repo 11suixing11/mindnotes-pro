@@ -22,20 +22,21 @@ export interface DesktopState extends DesktopCanvasState {
 
 export type DesktopCommand = 'expand' | 'collapse' | 'board' | 'annotation' | 'passthrough' | 'quit'
 
-export type DesktopCanvasCommand =
+export type DesktopToolbarCommand =
   | { type: 'tool'; tool: DesktopTool }
   | { type: 'color'; color: string }
   | { type: 'size'; size: number }
   | { type: 'undo' | 'redo' | 'clear' | 'mindmap' | 'export' }
-  | { type: 'flush'; requestId: number }
+
+export type DesktopCanvasCommand = DesktopToolbarCommand | { type: 'flush'; requestId: number }
 
 export interface DesktopBridge {
   readonly role: DesktopRole
   getState(): Promise<DesktopState>
   command(command: DesktopCommand): Promise<void>
-  canvasCommand(command: DesktopCanvasCommand): Promise<void>
+  canvasCommand(command: DesktopToolbarCommand, mode: DesktopMode): Promise<void>
   publishCanvasState(state: DesktopCanvasState): void
-  completeFlush(requestId: number): void
+  completeFlush(requestId: number, saved: boolean): void
   onState(listener: (state: DesktopState) => void): () => void
   onCanvasCommand(listener: (command: DesktopCanvasCommand) => void): () => void
 }

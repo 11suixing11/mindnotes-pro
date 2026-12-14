@@ -7,6 +7,7 @@ import { createDefaultLayer, DEFAULT_LAYER_ID } from '../../store/layers'
 import { loadRecoveryDraft } from '../../store/recovery'
 import { resetSaveCache } from '../../store/saveManager'
 import type { CanvasElement } from '../../store/types'
+import type { DesktopBridge, DesktopCanvasCommand } from '../../application/ports/desktopBridge'
 
 // Mock browser APIs missing from jsdom
 globalThis.ResizeObserver = class ResizeObserver {
@@ -111,6 +112,26 @@ function renderTextCanvas() {
   return { ...rendered, canvas }
 }
 
+function installBoardBridge() {
+  let send: (command: DesktopCanvasCommand) => void
+  const completeFlush = vi.fn()
+  const bridge: DesktopBridge = {
+    role: 'board',
+    command: vi.fn(),
+    canvasCommand: vi.fn(),
+    completeFlush,
+    getState: vi.fn(),
+    onState: vi.fn(),
+    onCanvasCommand: (listener) => {
+      send = listener
+      return vi.fn()
+    },
+    publishCanvasState: vi.fn(() => expect(send).toBeTypeOf('function')),
+  }
+  vi.stubGlobal('mindnotesDesktop', bridge)
+  return { send: (command: DesktopCanvasCommand) => act(() => send(command)), completeFlush }
+}
+
 async function flushAnimationFrames(count = 2) {
   for (let index = 0; index < count; index += 1) {
     await act(
@@ -163,6 +184,7 @@ describe('Canvas', () => {
 
   afterEach(() => {
     resetSaveCache()
+    vi.unstubAllGlobals()
     vi.useRealTimers()
     vi.restoreAllMocks()
   })
@@ -177,6 +199,45 @@ describe('Canvas', () => {
     const div = container.querySelector('div')
     expect(div).not.toBeNull()
     if (div) expect(div.classList.contains('canvas-surface')).toBe(true)
+  })
+
+  it('removes only the decorative grid in transparent annotation mode', () => {
+    const { container, rerender } = render(<Canvas />)
+    expect(container.querySelector('.canvas-surface.canvas-grid-bg')).not.toBeNull()
+    rerender(<Canvas transparent />)
+    expect(container.querySelector('.canvas-surface')).not.toBeNull()
+    expect(container.querySelector('.canvas-grid-bg')).toBeNull()
+  })
+
+  it('commits the final textarea value before desktop undo and restores it on redo', () => {
+    const { send } = installBoardBridge()
+    const { canvas } = renderTextCanvas()
+    const first = startTextEditor(canvas)
+    fireEvent.change(first, { target: { value: 'Keep me' } })
+    fireEvent.keyDown(first, { key: 'Enter', ctrlKey: true })
+    const editor = startTextEditor(canvas, { clientX: 380, clientY: 310 })
+    fireEvent.change(editor, { target: { value: 'Draft' } })
+    editor.value = 'Draft!'
+    send({ type: 'undo' })
+    expect(screen.queryByTestId('canvas-text-editor')).toBeNull()
+    expect(storedTextContents()).toEqual(['Keep me'])
+    send({ type: 'redo' })
+    expect(storedTextContents()).toEqual(['Keep me', 'Draft!'])
+  })
+
+  it('leaves the text draft open and rejects undo and flush when commit fails', () => {
+    const { send, completeFlush } = installBoardBridge()
+    const { canvas } = renderTextCanvas()
+    const editor = startTextEditor(canvas)
+    fireEvent.change(editor, { target: { value: 'Retry this' } })
+    act(() => useAppStore.setState({ layers: [{ ...createDefaultLayer(), locked: true }] }))
+    const undo = vi.spyOn(useAppStore.getState(), 'undo')
+    send({ type: 'undo' })
+    send({ type: 'flush', requestId: 7 })
+    expect(undo).not.toHaveBeenCalled()
+    expect(completeFlush).toHaveBeenCalledWith(7, false)
+    expect(screen.getByTestId('canvas-text-editor')).toBe(editor)
+    expect(editor.value).toBe('Retry this')
   })
 
   it('should set canvas touch-action to none', () => {

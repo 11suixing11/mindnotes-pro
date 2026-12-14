@@ -1,13 +1,27 @@
 import { useEffect } from 'react'
 import { createOpenFileEvent } from '../../appEvents'
 import { useAppStore } from '../../store/appStore'
-import { saveRecoveryDraftNow } from '../../store/saveManager'
+import { getSaveGeneration, saveRecoveryDraftNow } from '../../store/saveManager'
 import { useViewStore } from '../../store/useViewStore'
 import { useConfirm } from '../confirm-modal/useConfirm'
 import { requestClearCanvas } from '../confirm-modal/requestClearCanvas'
 import { createMindmap } from '../mindmap/mindmapActions'
 
-export function useDesktopCanvas() {
+async function saveCheckpoint(): Promise<boolean> {
+  const { currentDocId, saveNow } = useAppStore.getState()
+  if (!currentDocId) return false
+  const generation = getSaveGeneration(currentDocId)
+  const recoverySaved = saveRecoveryDraftNow()
+  const saved = await saveNow()
+  if (
+    useAppStore.getState().currentDocId !== currentDocId ||
+    getSaveGeneration(currentDocId) !== generation
+  )
+    return false
+  return saved || recoverySaved || saveRecoveryDraftNow()
+}
+
+export function useDesktopCanvas(commitCurrentTextEdit: () => boolean) {
   const confirm = useConfirm()
   const loaded = useAppStore((state) => state.loaded)
   useEffect(() => {
@@ -29,7 +43,6 @@ export function useDesktopCanvas() {
         saveStatus: state.saveStatus,
       })
     }
-    publish()
     let previous = ''
     const unsubscribeStore = useAppStore.subscribe((state) => {
       const signature = JSON.stringify([
@@ -46,13 +59,16 @@ export function useDesktopCanvas() {
       publish()
     })
     const unsubscribe = bridge.onCanvasCommand((command) => {
+      if (useAppStore.getState().activeTextEditingId && !commitCurrentTextEdit()) {
+        if (command.type === 'flush') bridge.completeFlush(command.requestId, false)
+        return
+      }
       const store = useAppStore.getState()
-      // Commit an open text editor before saving or acting on the canvas.
-      if (store.activeTextEditingId) (document.activeElement as HTMLElement | null)?.blur()
       if (command.type === 'flush') {
-        window.dispatchEvent(new Event('pagehide'))
-        saveRecoveryDraftNow()
-        void store.saveNow().finally(() => bridge.completeFlush(command.requestId))
+        void saveCheckpoint().then(
+          (saved) => bridge.completeFlush(command.requestId, saved),
+          () => bridge.completeFlush(command.requestId, false)
+        )
       } else if (command.type === 'tool') store.setTool(command.tool)
       else if (command.type === 'color') store.applyStyle({ color: command.color })
       else if (command.type === 'size') store.applyStyle({ size: command.size })
@@ -69,6 +85,7 @@ export function useDesktopCanvas() {
       if (command.type !== 'export' && command.type !== 'clear' && command.type !== 'flush')
         document.getElementById('main-canvas')?.focus()
     })
+    publish()
     const handleKey = (event: KeyboardEvent) => {
       if (
         event.key !== 'Escape' ||
@@ -84,5 +101,5 @@ export function useDesktopCanvas() {
       unsubscribeStore()
       window.removeEventListener('keydown', handleKey)
     }
-  }, [confirm, loaded])
+  }, [commitCurrentTextEdit, confirm, loaded])
 }

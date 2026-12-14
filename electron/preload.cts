@@ -8,9 +8,9 @@ const bridge: DesktopBridge = {
   role,
   getState: () => ipcRenderer.invoke('desktop:state'),
   command: (command) => ipcRenderer.invoke('desktop:command', command),
-  canvasCommand: (command) => ipcRenderer.invoke('desktop:canvas-command', command),
+  canvasCommand: (command, mode) => ipcRenderer.invoke('desktop:canvas-command', command, mode),
   publishCanvasState: (state) => ipcRenderer.send('desktop:canvas-state', state),
-  completeFlush: (requestId) => ipcRenderer.send('desktop:flush-complete', requestId),
+  completeFlush: (requestId, saved) => ipcRenderer.send('desktop:flush-complete', requestId, saved),
   onState: (listener) => {
     const handler = (_event: Electron.IpcRendererEvent, state: Parameters<typeof listener>[0]) =>
       listener(state)

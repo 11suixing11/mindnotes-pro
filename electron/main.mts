@@ -1,6 +1,7 @@
 import {
   app,
   BrowserWindow,
+  dialog,
   globalShortcut,
   ipcMain,
   Menu,
@@ -18,6 +19,7 @@ import type {
   DesktopMode,
   DesktopRole,
   DesktopState,
+  DesktopToolbarCommand,
 } from '../src/application/ports/desktopBridge.js'
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url))
@@ -26,6 +28,9 @@ if (!app.isPackaged && testProfile)
   app.setPath('userData', path.resolve(testProfile.slice('--mindnotes-test-data='.length)))
 const windows = new Map<DesktopRole, BrowserWindow>()
 const canvasStates = new Map<DesktopRole, DesktopCanvasState>()
+type Workspace = Exclude<DesktopMode, 'idle'>
+const queuedActions = new Map<Workspace, DesktopCanvasCommand[]>()
+const navigating = new Set<DesktopRole>()
 const defaultCanvasState: DesktopCanvasState = {
   tool: 'pen',
   color: '#e5484d',
@@ -45,10 +50,10 @@ let state: DesktopState = {
 let tray: Tray | null = null
 let quitting = false
 let quitRequested = false
-let lastMode: Exclude<DesktopMode, 'idle'> = 'board'
+let lastMode: Workspace = 'board'
 let flushSequence = 0
 let desktopOperations = Promise.resolve()
-const pendingFlushes = new Map<number, { senderId: number; resolve: () => void }>()
+const pendingFlushes = new Map<number, { senderId: number; resolve: (saved: boolean) => void }>()
 
 function enqueue(operation: () => Promise<void>): Promise<void> {
   const pending = desktopOperations.then(operation)
@@ -97,9 +102,14 @@ function resizeToolbar(): void {
   toolbar.setBounds({ x, y, width, height })
 }
 
-function sendCanvasAction(command: DesktopCanvasCommand): void {
-  if (state.mode === 'idle') return
-  windows.get(state.mode)?.webContents.send('desktop:canvas-action', command)
+function sendCanvasAction(role: Workspace, command: DesktopCanvasCommand): void {
+  if (!canvasStates.has(role)) {
+    const queue = queuedActions.get(role) ?? []
+    queue.push(command)
+    queuedActions.set(role, queue)
+    return
+  }
+  windows.get(role)?.webContents.send('desktop:canvas-action', command)
 }
 
 function setPassthrough(enabled: boolean): void {
@@ -113,15 +123,19 @@ function setPassthrough(enabled: boolean): void {
   }
 }
 
-async function activate(mode: Exclude<DesktopMode, 'idle'>): Promise<void> {
+async function activate(mode: Workspace): Promise<void> {
   const previousMode = state.mode
-  if (previousMode !== 'idle' && previousMode !== mode) await flushWindow(windows.get(previousMode))
+  if (previousMode !== 'idle' && previousMode !== mode && !(await flushWindow(previousMode))) return
+  showWorkspace(mode)
+}
+
+function showWorkspace(mode: Workspace): void {
   for (const [role, window] of windows) {
     if (role !== 'toolbar' && role !== mode) window.hide()
   }
   const target = windows.get(mode)
   if (!target) return
-  if (mode === 'annotation' && previousMode !== 'annotation') {
+  if (mode === 'annotation' && state.mode !== 'annotation') {
     target.setBounds(screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).bounds)
   }
   lastMode = mode
@@ -136,7 +150,7 @@ async function activate(mode: Exclude<DesktopMode, 'idle'>): Promise<void> {
 }
 
 async function collapse(): Promise<void> {
-  if (state.mode !== 'idle') await flushWindow(windows.get(state.mode))
+  if (state.mode !== 'idle' && !(await flushWindow(state.mode))) return
   for (const [role, window] of windows) if (role !== 'toolbar') window.hide()
   state = { ...state, mode: 'idle', expanded: false, passthrough: false }
   windows.get('annotation')?.setIgnoreMouseEvents(false)
@@ -149,33 +163,58 @@ async function toggleVisibility(): Promise<void> {
   else await activate(lastMode)
 }
 
-function flushWindow(window: BrowserWindow | undefined): Promise<void> {
-  if (!window || window.isDestroyed() || window.webContents.isLoading()) return Promise.resolve()
+function flushWindow(role: Workspace): Promise<boolean> {
+  const window = windows.get(role)
+  if (!window || window.isDestroyed()) return Promise.resolve(false)
   const requestId = ++flushSequence
   return new Promise((resolve) => {
-    const timeout = setTimeout(() => {
+    const finish = (saved: boolean) => {
+      clearTimeout(timeout)
       pendingFlushes.delete(requestId)
-      resolve()
-    }, 2500)
-    pendingFlushes.set(requestId, {
-      senderId: window.webContents.id,
-      resolve: () => {
-        clearTimeout(timeout)
-        resolve()
-      },
-    })
-    window.webContents.send('desktop:canvas-action', { type: 'flush', requestId })
+      if (!saved) {
+        const snapshot = canvasStates.get(role)
+        if (snapshot) canvasStates.set(role, { ...snapshot, saveStatus: 'error' })
+        if (state.mode === role) {
+          state = { ...state, saveStatus: 'error' }
+          setPassthrough(false)
+          broadcast()
+        }
+      }
+      resolve(saved)
+    }
+    const timeout = setTimeout(() => finish(false), 2500)
+    pendingFlushes.set(requestId, { senderId: window.webContents.id, resolve: finish })
+    sendCanvasAction(role, { type: 'flush', requestId })
   })
 }
 
 async function quit(): Promise<void> {
   if (quitRequested) return
   quitRequested = true
-  await Promise.all(
-    [...windows].filter(([role]) => role !== 'toolbar').map(([, window]) => flushWindow(window))
-  )
-  quitting = true
-  app.quit()
+  try {
+    const roles: Workspace[] = ['board', 'annotation']
+    while (!quitting) {
+      const results = await Promise.all(roles.map(flushWindow))
+      const failed = roles.find((_, index) => !results[index])
+      if (failed) {
+        showWorkspace(failed)
+        const { response } = await dialog.showMessageBox({
+          type: 'warning',
+          message: '未能确认所有画布已保存',
+          detail: '可以返回画布导出备份，或重试保存。不保存直接退出可能丢失最近的修改。',
+          buttons: ['返回画布', '重试保存', '不保存并退出'],
+          defaultId: 0,
+          cancelId: 0,
+        })
+        if (response === 1) continue
+        if (response !== 2) return
+      }
+      quitting = true
+      app.quit()
+    }
+  } finally {
+    quitRequested = false
+  }
 }
 
 const allowedCommands = new Set<DesktopCommand>([
@@ -198,7 +237,7 @@ const allowedTools = new Set([
   'arrow',
 ])
 
-function isCanvasCommand(value: unknown): value is DesktopCanvasCommand {
+function isCanvasCommand(value: unknown): value is DesktopToolbarCommand {
   if (!value || typeof value !== 'object' || !('type' in value)) return false
   const command = value as Record<string, unknown>
   if (command.type === 'tool')
@@ -212,7 +251,16 @@ function isCanvasCommand(value: unknown): value is DesktopCanvasCommand {
       command.size >= 1 &&
       command.size <= 40
     )
-  return ['undo', 'redo', 'clear', 'mindmap', 'export'].includes(String(command.type))
+  return (
+    typeof command.type === 'string' &&
+    ['undo', 'redo', 'clear', 'mindmap', 'export'].includes(command.type)
+  )
+}
+
+function toolbarColor(color: string): string {
+  if (/^#[a-f\d]{6}$/i.test(color)) return color
+  if (/^#[a-f\d]{3}$/i.test(color)) return color.replace(/[a-f\d]/gi, '$&$&')
+  return ''
 }
 
 function isCanvasState(value: unknown): value is DesktopCanvasState {
@@ -221,7 +269,6 @@ function isCanvasState(value: unknown): value is DesktopCanvasState {
   return (
     allowedTools.has(String(next.tool)) &&
     typeof next.color === 'string' &&
-    /^#[a-f\d]{6}$/i.test(next.color) &&
     typeof next.size === 'number' &&
     Number.isFinite(next.size) &&
     next.size > 0 &&
@@ -258,26 +305,32 @@ function installIpc(): void {
       } else if (command === 'quit') await quit()
     })
   )
-  ipcMain.handle('desktop:canvas-command', (event, command: unknown) =>
+  ipcMain.handle('desktop:canvas-command', (event, command: unknown, mode: unknown) =>
     enqueue(async () => {
-      if (!senderRole(event.sender.id) || !isCanvasCommand(command)) return
-      if (command.type === 'mindmap') await activate('board')
-      else if (state.mode === 'idle') await activate(lastMode)
+      if (senderRole(event.sender.id) !== 'toolbar' || !isCanvasCommand(command)) return
+      if (command.type === 'mindmap') {
+        await activate('board')
+        if (state.mode !== 'board') return
+      } else {
+        if (mode !== state.mode) return
+        if (state.mode === 'idle') await activate(lastMode)
+      }
+      if (state.mode === 'idle') return
       if (state.passthrough) {
         setPassthrough(false)
         broadcast()
       }
-      sendCanvasAction(command)
-      windows.get(state.mode as DesktopRole)?.focus()
+      sendCanvasAction(state.mode, command)
+      windows.get(state.mode)?.focus()
       raiseToolbar()
     })
   )
   ipcMain.on('desktop:canvas-state', (event, next: unknown) => {
     const role = senderRole(event.sender.id)
-    if (!role || role === 'toolbar' || !isCanvasState(next)) return
+    if (!role || role === 'toolbar' || navigating.has(role) || !isCanvasState(next)) return
     const snapshot: DesktopCanvasState = {
       tool: next.tool,
-      color: next.color,
+      color: toolbarColor(next.color),
       size: next.size,
       canUndo: next.canUndo,
       canRedo: next.canRedo,
@@ -285,17 +338,24 @@ function installIpc(): void {
       saveStatus: next.saveStatus,
     }
     canvasStates.set(role, snapshot)
+    const queued = queuedActions.get(role)
+    if (queued) {
+      queuedActions.delete(role)
+      for (const command of queued) {
+        if (command.type !== 'flush' || pendingFlushes.has(command.requestId))
+          sendCanvasAction(role, command)
+      }
+    }
     if (state.mode === role) {
       state = { ...state, ...snapshot }
       broadcast()
     }
   })
-  ipcMain.on('desktop:flush-complete', (event, requestId: unknown) => {
+  ipcMain.on('desktop:flush-complete', (event, requestId: unknown, saved: unknown) => {
     if (typeof requestId !== 'number') return
     const pending = pendingFlushes.get(requestId)
     if (pending?.senderId !== event.sender.id) return
-    pendingFlushes.delete(requestId)
-    pending.resolve()
+    pending.resolve(saved === true)
   })
 }
 
@@ -357,6 +417,12 @@ async function createWindow(role: DesktopRole): Promise<void> {
     }
   })
   window.on('closed', () => windows.delete(role))
+  window.webContents.on('did-start-navigation', (details) => {
+    if (!details.isMainFrame || details.isSameDocument) return
+    navigating.add(role)
+    canvasStates.delete(role)
+  })
+  window.webContents.on('did-navigate', () => navigating.delete(role))
   window.webContents.on('did-finish-load', () =>
     window.webContents.send('desktop:state-changed', state)
   )

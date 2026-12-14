@@ -1,4 +1,4 @@
-import type { CanvasElement, StrokeElement } from './model'
+import type { Binding, CanvasElement, ShapeElement, StrokeElement } from './model'
 
 const strokeBoundsCache = new WeakMap<StrokeElement, Bounds>()
 
@@ -7,6 +7,36 @@ export interface Bounds {
   y: number
   w: number
   h: number
+}
+
+export function getBindingPosition(shape: ShapeElement, binding: Binding): [number, number] {
+  return [shape.x + shape.w * binding.anchorX, shape.y + shape.h * binding.anchorY]
+}
+
+export function reconnectShape(
+  connector: ShapeElement,
+  moved: ReadonlyMap<string, CanvasElement>
+): ShapeElement {
+  const { startBinding, endBinding } = connector
+  const start = startBinding && moved.get(startBinding.targetId)
+  const end = endBinding && moved.get(endBinding.targetId)
+  if (start?.type !== 'shape' && end?.type !== 'shape') return connector
+  const [startX, startY] =
+    startBinding && start?.type === 'shape'
+      ? getBindingPosition(start, startBinding)
+      : [connector.x, connector.y]
+  const [endX, endY] =
+    endBinding && end?.type === 'shape'
+      ? getBindingPosition(end, endBinding)
+      : [connector.x + connector.w, connector.y + connector.h]
+  if (
+    startX === connector.x &&
+    startY === connector.y &&
+    endX === connector.x + connector.w &&
+    endY === connector.y + connector.h
+  )
+    return connector
+  return { ...connector, x: startX, y: startY, w: endX - startX, h: endY - startY }
 }
 
 export function distanceToSegmentSquared(

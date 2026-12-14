@@ -75,14 +75,45 @@ try {
   expect(overflow.clipped).toBe(0)
   report.checks.push({ name: 'expanded toolbar fits its native bounds', overflow })
 
-  await toolbar.getByRole('button', { name: '白板', exact: true }).click()
+  await application.evaluate(async ({ BrowserWindow }) => {
+    const boardWindow = BrowserWindow.getAllWindows().find((window) =>
+      window.getTitle().includes('独立白板')
+    )
+    await new Promise((resolve, reject) => {
+      const { webRequest } = boardWindow.webContents.session
+      const timeout = setTimeout(() => {
+        webRequest.onBeforeRequest(null)
+        reject(new Error('Board reload did not request a script'))
+      }, 10000)
+      webRequest.onBeforeRequest((request, callback) => {
+        if (
+          request.webContentsId === boardWindow.webContents.id &&
+          request.resourceType === 'script'
+        ) {
+          clearTimeout(timeout)
+          webRequest.onBeforeRequest(null)
+          globalThis.resumeBoard = () => callback({})
+          resolve()
+        } else callback({})
+      })
+      boardWindow.webContents.reload()
+    })
+  })
+  try {
+    await toolbar.getByRole('button', { name: '导图', exact: true }).click()
+    await toolbar.evaluate(() => window.mindnotesDesktop.command('expand'))
+  } finally {
+    await application.evaluate(() => {
+      globalThis.resumeBoard()
+      delete globalThis.resumeBoard
+    })
+  }
   await expect(board.locator('#main-canvas')).toBeVisible()
   await expect
     .poll(() =>
       toolbar.evaluate(() => window.mindnotesDesktop.getState().then((state) => state.mode))
     )
     .toBe('board')
-  await toolbar.getByRole('button', { name: '导图', exact: true }).click()
   await expect(board.getByRole('status', { name: '应用状态' })).toContainText('2 个元素')
   await board.locator('#main-canvas').focus()
   await board.keyboard.press('Tab')
@@ -95,6 +126,28 @@ try {
     name: 'floating toolbar opens board and creates a mindmap with child and sibling',
     elements: 8,
   })
+
+  await board.locator('#main-canvas').click({ position: { x: 80, y: 180 } })
+  await toolbar.getByRole('button', { name: '画笔', exact: true }).click()
+  await board.getByRole('radio', { name: /16像素/ }).click()
+  const width = toolbar.getByRole('combobox', { name: '笔画粗细' })
+  await expect(width).toHaveValue('16')
+  await board.evaluate(async () => {
+    const bridge = window.mindnotesDesktop
+    bridge.publishCanvasState({ ...(await bridge.getState()), color: '#abc' })
+  })
+  await expect
+    .poll(() => toolbar.evaluate(async () => (await window.mindnotesDesktop.getState()).color))
+    .toBe('#aabbcc')
+  await board.evaluate(async () => {
+    const bridge = window.mindnotesDesktop
+    bridge.publishCanvasState({ ...(await bridge.getState()), color: 'navy', size: 2.5 })
+  })
+  await expect(width).toHaveValue('2.5')
+  await expect(toolbar.getByRole('button', { name: '撤销', exact: true })).toBeEnabled()
+  await width.selectOption('8')
+  await expect(width).toHaveValue('8')
+  report.checks.push({ name: 'toolbar preserves short and custom colors, history, and widths' })
 
   await toolbar.getByRole('button', { name: '屏幕批注', exact: true }).click()
   await expect(annotation.locator('#main-canvas')).toBeVisible()
@@ -109,10 +162,12 @@ try {
       pixel: [...ctx.getImageData(20, 20, 1, 1).data],
       body: getComputedStyle(document.body).backgroundColor,
       shell: getComputedStyle(document.querySelector('.app-shell')).backgroundColor,
+      grid: getComputedStyle(canvas.parentElement).backgroundImage,
     }
   })
   expect(transparent.pixel[3]).toBe(0)
   expect(transparent.body).toBe('rgba(0, 0, 0, 0)')
+  expect(transparent.grid).toBe('none')
   await toolbar.getByRole('button', { name: '画笔', exact: true }).click()
   await annotation.mouse.move(400, 260)
   await annotation.mouse.down()
@@ -166,6 +221,7 @@ try {
         width: 320,
         height: 220,
         frame: false,
+        show: false,
         title: 'MindNotes QA click probe',
         webPreferences: { sandbox: true, nodeIntegration: false },
       })
@@ -174,16 +230,61 @@ try {
       )
       probe.showInactive()
       overlay.moveTop()
-      const point = screen.dipToScreenPoint({ x: bounds.x + 550, y: bounds.y + 380 })
-      return { focusable: overlay.isFocusable(), probeId: probe.id, point }
+      const area = probe.getContentBounds()
+      const point = screen.dipToScreenPoint({ x: area.x + 150, y: area.y + 100 })
+      return {
+        focusable: overlay.isFocusable(),
+        probeId: probe.id,
+        probeHandle: probe.getNativeWindowHandle().readBigUInt64LE().toString(),
+        overlayHandle: overlay.getNativeWindowHandle().readBigUInt64LE().toString(),
+        point,
+      }
     },
     annotationWindowId
   )
   expect(passthrough.focusable).toBe(false)
-  const nativeClick = `Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class MindNotesQAMouse { [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X; public int Y; } [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y); [DllImport("user32.dll")] public static extern void mouse_event(uint flags,uint dx,uint dy,uint data,UIntPtr extra); }'; [MindNotesQAMouse]::SetProcessDPIAware() | Out-Null; $oldCursor = New-Object MindNotesQAMouse+POINT; [MindNotesQAMouse]::GetCursorPos([ref]$oldCursor) | Out-Null; [MindNotesQAMouse]::SetCursorPos(${passthrough.point.x},${passthrough.point.y}) | Out-Null; [MindNotesQAMouse]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [MindNotesQAMouse]::mouse_event(4,0,0,0,[UIntPtr]::Zero); [MindNotesQAMouse]::SetCursorPos($oldCursor.X,$oldCursor.Y) | Out-Null`
-  execFileSync('pwsh.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', nativeClick], {
-    windowsHide: true,
-  })
+  const nativeClick = (expectedHandle) => `
+    Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices;
+      public class MindNotesQAMouse {
+        [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X; public int Y; }
+        [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+        [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
+        [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
+        [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(POINT point);
+        [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr handle,uint flags);
+        [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr handle,IntPtr after,int x,int y,int width,int height,uint flags);
+        [DllImport("user32.dll")] public static extern void mouse_event(uint flags,uint dx,uint dy,uint data,UIntPtr extra);
+      }'
+    [MindNotesQAMouse]::SetProcessDPIAware() | Out-Null
+    $oldCursor = New-Object MindNotesQAMouse+POINT
+    if (![MindNotesQAMouse]::GetCursorPos([ref]$oldCursor)) { throw 'Cannot locate pointer' }
+    $probe = [IntPtr]${passthrough.probeHandle}
+    $overlay = [IntPtr]${passthrough.overlayHandle}
+    if (![MindNotesQAMouse]::SetWindowPos($probe,$overlay,0,0,0,0,19)) { throw 'Cannot position the probe below the overlay' }
+    try {
+      $target = New-Object MindNotesQAMouse+POINT
+      $timer = [System.Diagnostics.Stopwatch]::StartNew()
+      do {
+        if ($timer.ElapsedMilliseconds -ge 2000) { throw "Cannot reach test handle ${expectedHandle}, actual $handle at $($target.X),$($target.Y)" }
+        Start-Sleep -Milliseconds 40
+        if (![MindNotesQAMouse]::SetCursorPos(${passthrough.point.x},${passthrough.point.y})) { continue }
+        if (![MindNotesQAMouse]::GetCursorPos([ref]$target)) { continue }
+        $handle = [MindNotesQAMouse]::GetAncestor([MindNotesQAMouse]::WindowFromPoint($target),2).ToInt64()
+      } until ($handle -eq ${expectedHandle})
+      [MindNotesQAMouse]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+      [MindNotesQAMouse]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+    } finally {
+      [MindNotesQAMouse]::SetCursorPos($oldCursor.X,$oldCursor.Y) | Out-Null
+    }`
+  const clickWindow = (handle) =>
+    execFileSync(
+      'pwsh.exe',
+      ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', nativeClick(handle)],
+      {
+        windowsHide: true,
+      }
+    )
+  clickWindow(passthrough.probeHandle)
   await expect
     .poll(() =>
       application.evaluate(
@@ -194,9 +295,7 @@ try {
     )
     .toBe('1')
   await toolbar.getByRole('button', { name: '继续批注', exact: true }).click()
-  execFileSync('pwsh.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', nativeClick], {
-    windowsHide: true,
-  })
+  clickWindow(passthrough.overlayHandle)
   const captureProbeClicks = await application.evaluate(
     ({ BrowserWindow }, id) =>
       BrowserWindow.fromId(id).webContents.executeJavaScript('document.title'),
@@ -249,7 +348,17 @@ try {
       toolbar.evaluate(() => window.mindnotesDesktop.getState().then((state) => state.elementCount))
     )
     .toBe(1)
-  await toolbar.getByRole('button', { name: '白板', exact: true }).click()
+  await toolbar.evaluate(async () => {
+    const bridge = window.mindnotesDesktop
+    await Promise.all([
+      bridge.command('board'),
+      bridge.canvasCommand({ type: 'undo' }, 'annotation'),
+    ])
+  })
+  await expect(toolbar.getByRole('button', { name: '白板', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
   await expect(board.getByRole('status', { name: '应用状态' })).toContainText('8 个元素')
   await toolbar.getByRole('button', { name: '收起悬浮白板' }).click()
   await expect(toolbar.getByRole('button', { name: '展开悬浮白板' })).toBeVisible()
@@ -278,6 +387,75 @@ try {
   report.checks.push({
     name: 'independent board and annotation contents both survive native app restart',
   })
+  await application.evaluate(({ BrowserWindow, dialog }) => {
+    const target = BrowserWindow.getAllWindows().find((window) =>
+      window.getTitle().includes('屏幕批注')
+    ).webContents
+    const originalSend = target.send.bind(target)
+    const originalDialog = dialog.showMessageBox
+    const answers = [0, 1]
+    let missed = 0
+    target.send = (channel, ...args) => {
+      if (channel === 'desktop:canvas-action' && args[0]?.type === 'flush' && missed < 2) {
+        missed++
+        return
+      }
+      return originalSend(channel, ...args)
+    }
+    dialog.showMessageBox = async (options) => {
+      if (options.cancelId !== 0 || options.defaultId !== 0) throw new Error('Unsafe quit default')
+      const response = answers.shift()
+      if (!answers.length) {
+        target.send = originalSend
+        dialog.showMessageBox = originalDialog
+      }
+      return { response, checkboxChecked: false }
+    }
+  })
+  await toolbar.evaluate(() => window.mindnotesDesktop.command('quit'))
+  await expect(annotation.locator('#main-canvas')).toBeVisible()
+  await expect(toolbar.getByRole('status')).toContainText('保存失败')
+  expect(
+    await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)
+  ).toBe(3)
+  const closed = application.waitForEvent('close', { timeout: 12000 })
+  await toolbar.evaluate(() => window.mindnotesDesktop.command('quit')).catch(() => {})
+  await closed
+  application = null
+  report.checks.push({ name: 'quit timeouts retain the workspace until a confirmed retry' })
+
+  ;({ toolbar, board } = await launch())
+  await toolbar.evaluate(() => window.mindnotesDesktop.command('board'))
+  await expect(board.locator('#main-canvas')).toBeVisible()
+  await application.evaluate(({ BrowserWindow, dialog, ipcMain }) => {
+    const target = BrowserWindow.getAllWindows().find((window) =>
+      window.getTitle().includes('独立白板')
+    ).webContents
+    const originalSend = target.send.bind(target)
+    target.send = (channel, ...args) => {
+      if (channel === 'desktop:canvas-action' && args[0]?.type === 'flush') {
+        ipcMain.emit('desktop:flush-complete', { sender: target }, args[0].requestId, false)
+        return
+      }
+      return originalSend(channel, ...args)
+    }
+    let cancelled = false
+    dialog.showMessageBox = async (options) => {
+      if (options.buttons[2] !== '不保存并退出') throw new Error('Missing discard option')
+      const response = cancelled ? 2 : options.cancelId
+      cancelled = true
+      return { response, checkboxChecked: false }
+    }
+  })
+  await toolbar.evaluate(() => window.mindnotesDesktop.command('quit'))
+  await expect(toolbar.getByRole('status')).toContainText('保存失败')
+  await toolbar.getByRole('button', { name: '导出当前画布' }).click()
+  await expect(board.getByRole('dialog', { name: '文件操作' })).toBeVisible()
+  const discarded = application.waitForEvent('close', { timeout: 12000 })
+  await toolbar.evaluate(() => window.mindnotesDesktop.command('quit')).catch(() => {})
+  await discarded
+  application = null
+  report.checks.push({ name: 'failed saves allow export, then explicit discard on quit' })
   report.success = true
 } catch (error) {
   report.success = false

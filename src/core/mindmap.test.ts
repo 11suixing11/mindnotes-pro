@@ -65,12 +65,48 @@ describe('editable mindmap layout', () => {
     expect(result[result.length - 1]).toBe(other[other.length - 1])
   })
 
+  it('keeps ordinary lines out of the tree and reconnects both ends of moved arrows', () => {
+    const root = createMindmapTopic('root', 'Root', 100, 200)
+    const parent = getMindmapTopics(root)[0]
+    const child = createMindmapTopic('child', 'Child', 360, 200, parent)
+    const sibling = createMindmapTopic('sibling', 'Sibling', 360, 200, parent)
+    const ordinary: ShapeElement = {
+      ...(child[0] as ShapeElement),
+      id: 'ordinary-line',
+      startBinding: { targetId: 'other', anchorX: 1, anchorY: 0.5 },
+    }
+    const arrow: ShapeElement = {
+      ...ordinary,
+      id: 'arrow',
+      kind: 'arrow',
+      startBinding: { targetId: child[1].id, anchorX: 1, anchorY: 1 },
+      endBinding: { targetId: sibling[1].id, anchorX: 0.5, anchorY: 0 },
+    }
+    const input = [...root, ...child, ...sibling, ordinary, arrow]
+    expect(getMindmapTopics(input)[1].connector).toBe(child[0])
+    const result = layoutMindmap(input, parent.shape.id)
+    const [, first, second] = getMindmapTopics(result)
+    const line = result[result.length - 2] as ShapeElement
+    expect([line.x, line.y]).toEqual([ordinary.x, ordinary.y])
+    expect(line.y + line.h).toBe(first.shape.y + first.shape.h / 2)
+    const moved = result[result.length - 1] as ShapeElement
+    expect([moved.x, moved.y]).toEqual([
+      first.shape.x + first.shape.w,
+      first.shape.y + first.shape.h,
+    ])
+    expect([moved.x + moved.w, moved.y + moved.h]).toEqual([
+      second.shape.x + second.shape.w / 2,
+      second.shape.y,
+    ])
+    expect(layoutMindmap(result, parent.shape.id)).toBe(result)
+  })
+
   it('rejects cyclic parent relationships without changing the input', () => {
     const first = createMindmapTopic('one', '一', 20, 30)
     const second = createMindmapTopic('two', '二', 300, 30, getMindmapTopics(first)[0])
     const reverse: ShapeElement = {
       ...(second[0] as ShapeElement),
-      id: 'reverse',
+      id: 'mindmap-topic-one-branch',
       startBinding: { targetId: 'mindmap-topic-two', anchorX: 1, anchorY: 0.5 },
       endBinding: { targetId: 'mindmap-topic-one', anchorX: 0, anchorY: 0.5 },
     }

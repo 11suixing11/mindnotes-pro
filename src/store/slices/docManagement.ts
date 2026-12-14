@@ -68,7 +68,7 @@ export interface DocManagementActions {
   commitBackgroundImage: (next: CanvasBackgroundImage | null, label: string) => void
   /** Compatibility alias; import still replaces the single board. */
   importDoc: (document: CanvasBackupDocument) => Promise<string>
-  saveNow: () => Promise<void>
+  saveNow: () => Promise<boolean>
 }
 
 function createWorkspaceMetadata(
@@ -431,8 +431,6 @@ export function createDocManagementSlice(
       set({ undoStack: appendUndoAction(state.undoStack, action), redoStack: [] })
     },
 
-    saveNow: async () => {
-      await saveDocNow()
-    },
+    saveNow: () => saveDocNow(),
   }
 }

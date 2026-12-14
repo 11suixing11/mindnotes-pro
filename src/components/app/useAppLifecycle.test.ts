@@ -11,7 +11,7 @@ describe('useAppLifecycle', () => {
     useThemeStore.setState({ initTheme: vi.fn() })
     useAppStore.setState({
       init: vi.fn(async () => undefined),
-      saveNow: vi.fn(async () => undefined),
+      saveNow: vi.fn(async () => true),
     })
   })
 

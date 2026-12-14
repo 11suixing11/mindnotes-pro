@@ -1,5 +1,5 @@
 import type { CanvasElement, ShapeElement, TextElement } from './model'
-import { moveElement } from './geometry'
+import { moveElement, reconnectShape } from './geometry'
 
 const TOPIC_PREFIX = 'mindmap-topic-'
 export const TOPIC_WIDTH = 164
@@ -24,8 +24,9 @@ export function getMindmapTopics(elements: CanvasElement[]): MindmapTopic[] {
     if (
       element.type === 'shape' &&
       element.kind === 'line' &&
-      element.startBinding &&
-      element.endBinding
+      element.startBinding?.targetId.startsWith(TOPIC_PREFIX) &&
+      element.endBinding &&
+      element.id === `${element.endBinding.targetId}-branch`
     )
       connectors.set(element.endBinding.targetId, element)
   }
@@ -48,6 +49,17 @@ export function getMindmapTopics(elements: CanvasElement[]): MindmapTopic[] {
     })
   }
   return topics
+}
+
+export function getMindmapCopyIds(elements: CanvasElement[], createId: () => string) {
+  const ids = new Map<string, string>()
+  for (const topic of getMindmapTopics(elements)) {
+    const shapeId = `${TOPIC_PREFIX}${createId()}`
+    ids.set(topic.shape.id, shapeId)
+    ids.set(topic.text.id, `${shapeId}-text`)
+    if (topic.connector) ids.set(topic.connector.id, `${shapeId}-branch`)
+  }
+  return ids
 }
 
 export function getSelectedMindmapTopic(
@@ -182,25 +194,14 @@ export function layoutMindmap(elements: CanvasElement[], selectedTopicId: string
     if (!position) continue
     const dx = position.x - topic.shape.x
     const dy = position.y - topic.shape.y
+    if (dx === 0 && dy === 0) continue
     replacements.set(topic.shape.id, moveElement(topic.shape, dx, dy))
     replacements.set(topic.text.id, moveElement(topic.text, dx, dy))
   }
-  for (const topic of topics) {
-    const connector = topic.connector
-    if (!connector || !topic.parentId || !positions.has(topic.shape.id)) continue
-    const parent = (replacements.get(topic.parentId) ?? byId.get(topic.parentId)?.shape) as
-      ShapeElement | undefined
-    const child = replacements.get(topic.shape.id) as ShapeElement
-    if (!parent) continue
-    const x = parent.x + parent.w
-    const y = parent.y + parent.h / 2
-    replacements.set(connector.id, {
-      ...connector,
-      x,
-      y,
-      w: child.x - x,
-      h: child.y + child.h / 2 - y,
-    })
-  }
-  return elements.map((element) => replacements.get(element.id) ?? element)
+  if (replacements.size === 0) return elements
+  return elements.map((element) => {
+    if (element.type === 'shape' && (element.kind === 'line' || element.kind === 'arrow'))
+      return reconnectShape(element, replacements)
+    return replacements.get(element.id) ?? element
+  })
 }
