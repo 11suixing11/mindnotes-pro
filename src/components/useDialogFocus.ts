@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { getMainCanvas } from './canvas/viewport'
 
 const FOCUSABLE_SELECTOR =
@@ -32,11 +32,11 @@ export function useDialogFocus<T extends HTMLElement>({
   const previousFocusRef = useRef<HTMLElement | null>(null)
   const onCloseRef = useRef(onClose)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     onCloseRef.current = onClose
   }, [onClose])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     // Focus is captured when the surface opens and restored from the effect
     // cleanup.  Cleanup also runs when a portal is conditionally unmounted
     // (for example, a context menu), not only when `open` changes to false.

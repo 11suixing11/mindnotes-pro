@@ -74,7 +74,8 @@ export function useCanvasRenderer(
   containerRef: React.RefObject<HTMLDivElement | null>,
   getDrawState: () => DrawState,
   editingTextId?: string,
-  transparent = false
+  transparent = false,
+  minimalChrome = false
 ) {
   const elementsCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const elementsDirtyRef = useRef(true)
@@ -195,8 +196,8 @@ export function useCanvasRenderer(
   const getOrCreateEC = useCallback(() => {
     if (!elementsCanvasRef.current) elementsCanvasRef.current = document.createElement('canvas')
     const ec = elementsCanvasRef.current
-    const tw = canvasSize.w * dpr,
-      th = canvasSize.h * dpr
+    const tw = Math.round(canvasSize.w * dpr),
+      th = Math.round(canvasSize.h * dpr)
     if (ec.width !== tw || ec.height !== th) {
       ec.width = tw
       ec.height = th
@@ -219,7 +220,7 @@ export function useCanvasRenderer(
     ctx.save()
     ctx.scale(vb.zoom, vb.zoom)
     ctx.translate(-vb.x, -vb.y)
-    if (!transparent && st.backgroundStyle === 'plain') {
+    if (!transparent && !minimalChrome && st.backgroundStyle === 'plain') {
       drawMonetGrid(ctx, vb, canvasSize, dark || isDarkPaperColor(st.bgColor))
     }
     const vl = vb.x,
@@ -268,7 +269,7 @@ export function useCanvasRenderer(
 
     ctx.restore()
     elementsDirtyRef.current = false
-  }, [dpr, canvasSize, editingTextId, getOrCreateEC, transparent])
+  }, [dpr, canvasSize, editingTextId, getOrCreateEC, transparent, minimalChrome])
   const redraw = useCallback(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -285,7 +286,7 @@ export function useCanvasRenderer(
     // 导入的背景图：铺在背景色之上、网格辅助线与元素之下
     if (!transparent) drawCanvasBackgroundImage(ctx, canvasSize, st.backgroundImage, vb)
     // Draw grid overlay if enabled
-    if (!transparent && ds.showGrid) {
+    if (!transparent && !minimalChrome && ds.showGrid) {
       ctx.save()
       ctx.scale(vb.zoom, vb.zoom)
       ctx.translate(-vb.x, -vb.y)
@@ -416,8 +417,17 @@ export function useCanvasRenderer(
       ctx.restore()
     }
 
-    if (!transparent) drawZoomLevel(ctx, vb, canvasSize, dark, dpr)
-  }, [dpr, canvasSize, getOrCreateEC, renderElementsToCache, canvasRef, getDrawState, transparent])
+    if (!transparent && !minimalChrome) drawZoomLevel(ctx, vb, canvasSize, dark, dpr)
+  }, [
+    dpr,
+    canvasSize,
+    getOrCreateEC,
+    renderElementsToCache,
+    canvasRef,
+    getDrawState,
+    transparent,
+    minimalChrome,
+  ])
   const scheduleRedraw = useCanvasRendererLifecycle({
     containerRef,
     dprRef,

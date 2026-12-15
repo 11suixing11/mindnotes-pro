@@ -9,7 +9,7 @@ import {
   createMindmap,
 } from './mindmapActions'
 
-export default function MindmapTools() {
+export default function MindmapTools({ visible = true }: { visible?: boolean }) {
   const elements = useAppStore((state) => state.elements)
   const selectedIds = useAppStore((state) => state.selectedIds)
   const topic = getSelectedMindmapTopic(elements, selectedIds)
@@ -51,6 +51,8 @@ export default function MindmapTools() {
       window.removeEventListener('keydown', handleKey)
     }
   }, [])
+
+  if (!visible) return null
 
   return (
     <aside className="mindmap-tools" aria-label="思维导图工具">

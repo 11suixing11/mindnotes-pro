@@ -105,26 +105,37 @@ export function useCanvasRendererLifecycle(options: UseCanvasRendererLifecycleOp
     const container = containerRef.current
     if (!container) return
 
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const { width, height } = entry.contentRect
-        if (width <= 0 || height <= 0) continue
-
-        const { size } = normalizeCanvasMetrics(width, height, dprRef.current)
-        if (canvasSizeRef.current.w === size.w && canvasSizeRef.current.h === size.h) continue
-
-        const previousSize = canvasSizeRef.current
-        if (previousSize.w > 1 && previousSize.h > 1) {
-          const viewState = useViewStore.getState()
-          viewState.setViewBox(preserveViewCenterOnResize(viewState.viewBox, previousSize, size))
-        }
-        commitCanvasSize(size)
+    const resize = (width: number, height: number) => {
+      if (width <= 0 || height <= 0) return
+      const { size, dpr } = normalizeCanvasMetrics(width, height, window.devicePixelRatio)
+      const previousSize = canvasSizeRef.current
+      const resized = previousSize.w !== size.w || previousSize.h !== size.h
+      if (!resized && dprRef.current === dpr) return
+      dprRef.current = dpr
+      elementsDirtyRef.current = true
+      if (resized && previousSize.w > 1 && previousSize.h > 1) {
+        const viewState = useViewStore.getState()
+        viewState.setViewBox(preserveViewCenterOnResize(viewState.viewBox, previousSize, size))
       }
+      commitCanvasSize(size)
+    }
+    const observer = new ResizeObserver((entries) => {
+      for (const { contentRect } of entries) resize(contentRect.width, contentRect.height)
     })
-
     observer.observe(container)
-    return () => observer.disconnect()
-  }, [canvasSizeRef, commitCanvasSize, containerRef, dprRef])
+    let resolution: MediaQueryList | undefined
+    const trackResolution = () => {
+      resolution?.removeEventListener('change', trackResolution)
+      resolution = window.matchMedia?.(`(resolution: ${window.devicePixelRatio}dppx)`)
+      resolution?.addEventListener('change', trackResolution)
+      resize(container.clientWidth, container.clientHeight)
+    }
+    trackResolution()
+    return () => {
+      observer.disconnect()
+      resolution?.removeEventListener('change', trackResolution)
+    }
+  }, [canvasSizeRef, commitCanvasSize, containerRef, dprRef, elementsDirtyRef])
 
   useEffect(() => {
     redraw()

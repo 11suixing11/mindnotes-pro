@@ -8,7 +8,8 @@ const bridge: DesktopBridge = {
   role,
   getState: () => ipcRenderer.invoke('desktop:state'),
   command: (command) => ipcRenderer.invoke('desktop:command', command),
-  canvasCommand: (command, mode) => ipcRenderer.invoke('desktop:canvas-command', command, mode),
+  canvasCommand: (command, mode, displayId) =>
+    ipcRenderer.invoke('desktop:canvas-command', command, mode, displayId),
   publishCanvasState: (state) => ipcRenderer.send('desktop:canvas-state', state),
   completeFlush: (requestId, saved) => ipcRenderer.send('desktop:flush-complete', requestId, saved),
   onState: (listener) => {

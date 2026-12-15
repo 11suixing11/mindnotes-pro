@@ -16,10 +16,10 @@ import TemplatePicker from './TemplatePicker'
 import { insertTemplateIntoCanvas } from './templateInsertion'
 import { OPEN_TEMPLATES_EVENT } from '../../appEvents'
 
-const TemplateMenu = memo(function TemplateMenu() {
+const TemplateMenu = memo(function TemplateMenu({ onDismiss }: { onDismiss?: () => void }) {
   const toast = useToastStore((state) => state.show)
   const confirm = useConfirm()
-  const [showTemplates, setShowTemplates] = useState(false)
+  const [showTemplates, setShowTemplates] = useState(Boolean(onDismiss))
   const [customTemplates, setCustomTemplates] = useState(() => loadCustomTemplates())
   const builtInTemplates = useMemo(() => getBuiltInTemplates(), [])
   const { elements, selectedIds } = useAppStore(
@@ -56,10 +56,11 @@ const TemplateMenu = memo(function TemplateMenu() {
         toast('模板为空', 'warning')
         return
       }
-      setShowTemplates(false)
+      if (onDismiss) onDismiss()
+      else setShowTemplates(false)
       toast(`已插入并选中 ${template.name}`, 'success')
     },
-    [toast]
+    [toast, onDismiss]
   )
 
   const saveTemplate = useCallback(
@@ -102,22 +103,24 @@ const TemplateMenu = memo(function TemplateMenu() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setShowTemplates(true)}
-        className="pill-btn ghost"
-        aria-label="模板库"
-        title="插入可编辑模板"
-      >
-        {icons.file}
-        <span>模板</span>
-      </button>
+      {!onDismiss && (
+        <button
+          type="button"
+          onClick={() => setShowTemplates(true)}
+          className="pill-btn ghost"
+          aria-label="模板库"
+          title="插入可编辑模板"
+        >
+          {icons.file}
+          <span>模板</span>
+        </button>
+      )}
       <TemplatePicker
         isOpen={showTemplates}
         builtInTemplates={builtInTemplates}
         customTemplates={customTemplates}
         sourceElementCount={sourceElementCount}
-        onClose={() => setShowTemplates(false)}
+        onClose={onDismiss ?? (() => setShowTemplates(false))}
         onInsert={insertTemplate}
         onSaveCustom={saveTemplate}
         onDeleteCustom={removeCustomTemplate}

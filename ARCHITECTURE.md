@@ -20,6 +20,7 @@ src/
 
 electron/
 ├── main.mts       Native floating-window lifecycle, tray, and shortcut entry
+├── displays.mts   Display selection, canvas slots, and window geometry
 └── preload.cts    Sandboxed CommonJS preload with an allowlisted IPC bridge
 
 e2e/               Playwright tests for critical user journeys
@@ -147,11 +148,11 @@ Owns reusable editable canvas content.
 
 Owns native floating-window behavior and restricted renderer communication.
 
-- Three sandboxed windows load the same built application: `toolbar`, `board`, and `annotation`. The preload identifies the role using a main-process argument; browser URLs cannot enable desktop privileges.
+- The launcher and canvas windows load the same built application in sandboxed renderers. There is one toolbar, while each selected display gets its own `board` or `annotation` window and storage slot. The preload identifies the role using a main-process argument; browser URLs cannot enable desktop privileges.
 - `src/application/ports/desktopBridge.d.ts` is the shared type-only contract. `preload.cts` exposes named commands and subscriptions, never arbitrary IPC or Node.js APIs. Main validates sender ownership and payloads.
-- The transparent annotation window uses the persistent `mindnotes-screen-annotations` partition. Its IndexedDB, local storage, migrations, recovery drafts, and history are isolated from the board's default session. The toolbar never initializes a document.
-- Only the annotation window switches mouse passthrough. The floating toolbar remains a separate interactive topmost window. Ctrl+Alt+W and the tray remain recovery paths if the drawing window is hidden.
-- Collapse, mode switches, and normal quit request a renderer save checkpoint. A synchronous recovery draft protects pending content while the main process waits for the IndexedDB save acknowledgement, bounded by a timeout.
+- Slot zero keeps the board's default session and the persistent `mindnotes-screen-annotations` partition. Additional canvases use persistent partitions per mode and slot. Switching a single display moves the existing canvas. The toolbar never initializes a document.
+- Mouse passthrough applies to all annotation windows. The floating toolbar remains a separate interactive topmost window. Ctrl+Alt+W and the tray remain recovery paths if the drawing window is hidden.
+- Collapse, display selection and mode switches request a save checkpoint on every visible canvas. Normal quit includes hidden canvases. A synchronous recovery draft protects pending content while the main process waits for the IndexedDB save acknowledgement, bounded by a timeout.
 - `src/components/desktop` owns renderer controls and IPC-to-canvas coordination. `src/components/mindmap` coordinates standard Store mutations; the pure topic geometry stays in core.
 - Transparent rendering omits paper backgrounds, background images, decorative grids, and the zoom watermark. Visual exports reuse the existing drawing exporters and do not capture the underlying screen.
 - Keep `nodeIntegration` disabled, context isolation and sandboxing enabled.

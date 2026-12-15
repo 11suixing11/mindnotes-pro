@@ -7,12 +7,16 @@ const INITIAL_STATE: DesktopState = {
   passthrough: false,
   shortcutAvailable: true,
   tool: 'pen',
+  brush: 'pen',
   color: '#e5484d',
   size: 4,
+  canClear: false,
   canUndo: false,
   canRedo: false,
   elementCount: 0,
   saveStatus: 'idle',
+  displays: [],
+  activeDisplayId: null,
 }
 
 export function useDesktopState() {

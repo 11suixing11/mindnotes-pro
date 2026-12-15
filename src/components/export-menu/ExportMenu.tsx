@@ -63,13 +63,13 @@ function getExportContext(): ExportContext {
   }
 }
 
-const ExportMenu = memo(function ExportMenu() {
+const ExportMenu = memo(function ExportMenu({ showTrigger = true }: { showTrigger?: boolean }) {
   const exportBtnRef = useRef<HTMLButtonElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const opaqueRasterRef = useRef<Promise<RasterExport> | null>(null)
   const [showExport, setShowExport] = useState(false)
   const [showMermaidImport, setShowMermaidImport] = useState(false)
-  const [exportPos, setExportPos] = useState({ top: 0, right: 0 })
+  const [exportPos, setExportPos] = useState({ top: 8, right: 8 })
   const [jpegQuality, setJpegQuality] = useState(DEFAULT_JPEG_QUALITY)
   const [jpegEstimate, setJpegEstimate] = useState('待估算')
   const isDarkMode = useThemeStore((state) => state.isDarkMode)
@@ -327,19 +327,21 @@ const ExportMenu = memo(function ExportMenu() {
 
   return (
     <>
-      <button
-        ref={exportBtnRef}
-        type="button"
-        onClick={handleToggle}
-        className="pill-btn primary"
-        aria-label="文件"
-        aria-haspopup="dialog"
-        aria-expanded={showExport}
-        title="导入或导出画布文件"
-      >
-        <Download size={14} />
-        <span>文件</span>
-      </button>
+      {showTrigger && (
+        <button
+          ref={exportBtnRef}
+          type="button"
+          onClick={handleToggle}
+          className="pill-btn primary"
+          aria-label="文件"
+          aria-haspopup="dialog"
+          aria-expanded={showExport}
+          title="导入或导出画布文件"
+        >
+          <Download size={14} />
+          <span>文件</span>
+        </button>
+      )}
 
       {showExport &&
         createPortal(

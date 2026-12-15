@@ -9,6 +9,8 @@ import {
   screen,
   shell,
   Tray,
+  type Display,
+  type Rectangle,
 } from 'electron'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -21,20 +23,41 @@ import type {
   DesktopState,
   DesktopToolbarCommand,
 } from '../src/application/ports/desktopBridge.js'
+import {
+  assignDisplays,
+  boardBounds,
+  connectedSlots,
+  describeDisplays,
+  validSelection,
+  windowsAnnotationBounds,
+  type DisplaySlots,
+} from './displays.mjs'
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url))
 const testProfile = process.argv.find((argument) => argument.startsWith('--mindnotes-test-data='))
 if (!app.isPackaged && testProfile)
   app.setPath('userData', path.resolve(testProfile.slice('--mindnotes-test-data='.length)))
-const windows = new Map<DesktopRole, BrowserWindow>()
-const canvasStates = new Map<DesktopRole, DesktopCanvasState>()
+
 type Workspace = Exclude<DesktopMode, 'idle'>
-const queuedActions = new Map<Workspace, DesktopCanvasCommand[]>()
-const navigating = new Set<DesktopRole>()
+
+interface CanvasWindow {
+  window: BrowserWindow
+  mode: Workspace
+  slot: number
+  navigating: boolean
+  snapshot?: DesktopCanvasState
+  queue: DesktopCanvasCommand[]
+}
+
+let toolbar: BrowserWindow | null = null
+const canvases: CanvasWindow[] = []
+let displays: Display[] = []
 const defaultCanvasState: DesktopCanvasState = {
   tool: 'pen',
+  brush: 'pen',
   color: '#e5484d',
   size: 4,
+  canClear: false,
   canUndo: false,
   canRedo: false,
   elementCount: 0,
@@ -46,11 +69,14 @@ let state: DesktopState = {
   expanded: false,
   passthrough: false,
   shortcutAvailable: false,
+  displays: [],
+  activeDisplayId: null,
 }
 let tray: Tray | null = null
 let quitting = false
 let quitRequested = false
 let lastMode: Workspace = 'board'
+let slots: DisplaySlots = []
 let flushSequence = 0
 let desktopOperations = Promise.resolve()
 const pendingFlushes = new Map<number, { senderId: number; resolve: (saved: boolean) => void }>()
@@ -61,99 +87,191 @@ function enqueue(operation: () => Promise<void>): Promise<void> {
   return pending
 }
 
-function broadcast(): void {
-  for (const window of windows.values()) {
-    if (!window.isDestroyed()) window.webContents.send('desktop:state-changed', state)
+function refreshDisplayState(next: DisplaySlots = slots): void {
+  displays = screen.getAllDisplays()
+  const primaryId = screen.getPrimaryDisplay().id
+  slots = connectedSlots(next, displays, primaryId)
+  const activeDisplayId =
+    state.activeDisplayId !== null && slots.includes(state.activeDisplayId)
+      ? state.activeDisplayId
+      : (slots.find((id) => id !== null) ?? primaryId)
+  state = {
+    ...state,
+    displays: describeDisplays(displays, primaryId, slots),
+    activeDisplayId,
   }
 }
 
+function broadcast(): void {
+  if (toolbar && !toolbar.isDestroyed()) toolbar.webContents.send('desktop:state-changed', state)
+}
+
+function activeCanvas(): CanvasWindow | undefined {
+  return canvases.find(
+    (canvas) => canvas.mode === state.mode && slots[canvas.slot] === state.activeDisplayId
+  )
+}
+
+function activeDisplay(): Display {
+  return (
+    displays.find((display) => display.id === state.activeDisplayId) ?? screen.getPrimaryDisplay()
+  )
+}
+
+function placeWindow(window: BrowserWindow, bounds: Rectangle): void {
+  const previous = window.getBounds()
+  if (
+    previous.x === bounds.x &&
+    previous.y === bounds.y &&
+    previous.width === bounds.width &&
+    previous.height === bounds.height
+  )
+    return
+  window.setBounds(bounds)
+  const actual = window.getBounds()
+  if (
+    Math.abs(actual.width - bounds.width) > 1 ||
+    Math.abs(actual.height - bounds.height) > 1 ||
+    Math.abs(actual.x - bounds.x) > 1 ||
+    Math.abs(actual.y - bounds.y) > 1
+  )
+    window.setBounds(bounds)
+}
+
+function annotationBounds(display: Display): Rectangle {
+  return process.platform === 'win32' ? windowsAnnotationBounds(display, displays) : display.bounds
+}
+
+function positionWorkspace(canvas: CanvasWindow, display: Display): void {
+  if (canvas.mode === 'annotation') {
+    placeWindow(canvas.window, annotationBounds(display))
+    return
+  }
+  const wasMaximized = canvas.window.isMaximized()
+  if (wasMaximized && screen.getDisplayMatching(canvas.window.getBounds()).id === display.id) return
+  if (wasMaximized) canvas.window.unmaximize()
+  canvas.window.setMinimumSize(
+    Math.min(540, display.workArea.width),
+    Math.min(360, display.workArea.height)
+  )
+  placeWindow(canvas.window, boardBounds(canvas.window.getBounds(), display.workArea))
+  if (wasMaximized) canvas.window.maximize()
+}
+
 function raiseToolbar(): void {
-  const toolbar = windows.get('toolbar')
   if (!toolbar || toolbar.isDestroyed()) return
   toolbar.setAlwaysOnTop(true, 'screen-saver')
   toolbar.moveTop()
 }
 
-function openExternalUrl(url: string): void {
-  try {
-    const parsed = new URL(url)
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:')
-      void shell.openExternal(parsed.toString())
-  } catch {
-    /* Invalid external links remain blocked. */
-  }
-}
-
 function resizeToolbar(): void {
-  const toolbar = windows.get('toolbar')
-  if (!toolbar) return
+  if (!toolbar || toolbar.isDestroyed()) return
+  const display = activeDisplay()
   const previous = toolbar.getBounds()
-  const area = screen.getDisplayMatching(previous).workArea
-  const width = state.expanded ? Math.min(700, area.width - 24) : 76
-  const height = state.expanded ? 164 : 80
-  const x = Math.max(
-    area.x,
-    Math.min(previous.x + previous.width - width, area.x + area.width - width)
-  )
-  const y = Math.max(
-    area.y,
-    Math.min(previous.y + previous.height - height, area.y + area.height - height)
-  )
-  toolbar.setBounds({ x, y, width, height })
+  const area = display.workArea
+  const moved = screen.getDisplayMatching(previous).id !== display.id
+  const width = state.expanded ? Math.min(724, area.width - 16) : 76
+  const height = state.expanded ? Math.min(width < 700 ? 292 : 192, area.height) : 80
+  const right = moved ? area.x + area.width - 24 : previous.x + previous.width
+  const bottom = moved ? area.y + area.height - 32 : previous.y + previous.height
+  const x = Math.max(area.x, Math.min(right - width, area.x + area.width - width))
+  const y = Math.max(area.y, Math.min(bottom - height, area.y + area.height - height))
+  placeWindow(toolbar, { x, y, width, height })
 }
 
-function sendCanvasAction(role: Workspace, command: DesktopCanvasCommand): void {
-  if (!canvasStates.has(role)) {
-    const queue = queuedActions.get(role) ?? []
-    queue.push(command)
-    queuedActions.set(role, queue)
-    return
-  }
-  windows.get(role)?.webContents.send('desktop:canvas-action', command)
+function sendCanvasAction(canvas: CanvasWindow, command: DesktopCanvasCommand): void {
+  if (!canvas.snapshot) canvas.queue.push(command)
+  else canvas.window.webContents.send('desktop:canvas-action', command)
 }
 
 function setPassthrough(enabled: boolean): void {
-  const overlay = windows.get('annotation')
-  state = { ...state, passthrough: state.mode === 'annotation' && enabled }
-  overlay?.setIgnoreMouseEvents(state.passthrough, { forward: true })
-  overlay?.setFocusable(!state.passthrough)
-  if (state.mode === 'annotation') {
-    if (state.passthrough) overlay?.blur()
-    else overlay?.focus()
+  const passthrough = state.mode === 'annotation' && enabled
+  state = { ...state, passthrough }
+  for (const canvas of canvases) {
+    if (canvas.mode !== 'annotation') continue
+    canvas.window.setIgnoreMouseEvents(passthrough, { forward: true })
+    canvas.window.setFocusable(!passthrough)
+    if (passthrough && canvas.window.isFocused()) canvas.window.blur()
   }
+  if (state.mode === 'annotation' && !passthrough) activeCanvas()?.window.focus()
 }
 
-async function activate(mode: Workspace): Promise<void> {
-  const previousMode = state.mode
-  if (previousMode !== 'idle' && previousMode !== mode && !(await flushWindow(previousMode))) return
-  showWorkspace(mode)
+function focusCanvas(canvas: CanvasWindow): void {
+  const displayId = slots[canvas.slot]
+  if (state.mode !== canvas.mode || displayId == null || !canvas.window.isVisible()) return
+  if (state.activeDisplayId !== displayId) {
+    state = {
+      ...state,
+      ...(canvas.snapshot ?? defaultCanvasState),
+      activeDisplayId: displayId,
+    }
+    resizeToolbar()
+    broadcast()
+  }
+  raiseToolbar()
 }
 
-function showWorkspace(mode: Workspace): void {
-  for (const [role, window] of windows) {
-    if (role !== 'toolbar' && role !== mode) window.hide()
-  }
-  const target = windows.get(mode)
-  if (!target) return
-  if (mode === 'annotation' && state.mode !== 'annotation') {
-    target.setBounds(screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).bounds)
-  }
+async function ensureCanvases(mode: Workspace): Promise<void> {
+  await Promise.all(
+    slots.map(async (displayId, slot) => {
+      if (
+        displayId === null ||
+        canvases.some((canvas) => canvas.mode === mode && canvas.slot === slot)
+      )
+        return
+      const display = displays.find((candidate) => candidate.id === displayId)
+      if (display) await createCanvasWindow(mode, slot, display)
+    })
+  )
+}
+
+function showWorkspace(mode: Workspace, passthrough = false): void {
   lastMode = mode
-  state = { ...state, ...(canvasStates.get(mode) ?? defaultCanvasState), mode, expanded: true }
-  setPassthrough(false)
-  target.show()
-  target.focus()
+  state = { ...state, mode, expanded: true }
+  const active = activeCanvas()
+  state = { ...state, ...(active?.snapshot ?? defaultCanvasState) }
+  for (const canvas of canvases) {
+    const display = displays.find((candidate) => candidate.id === slots[canvas.slot])
+    if (canvas.mode !== mode || !display) {
+      canvas.window.hide()
+      continue
+    }
+    positionWorkspace(canvas, display)
+    canvas.window.showInactive()
+  }
+  setPassthrough(passthrough)
+  if (mode === 'board') active?.window.focus()
   resizeToolbar()
-  windows.get('toolbar')?.showInactive()
+  toolbar?.showInactive()
   raiseToolbar()
   broadcast()
 }
 
+async function activate(mode: Workspace): Promise<void> {
+  const previousMode = state.mode
+  if (previousMode !== mode && !(await flushVisible())) return
+  await ensureCanvases(mode)
+  showWorkspace(mode)
+}
+
+async function updateDisplays(ids?: number[]): Promise<void> {
+  const next = ids ? assignDisplays(slots, ids) : slots
+  if (ids && !(await flushVisible())) return
+  refreshDisplayState(next)
+  if (state.mode === 'idle') {
+    resizeToolbar()
+    broadcast()
+    return
+  }
+  await ensureCanvases(state.mode)
+  showWorkspace(state.mode, state.passthrough)
+}
+
 async function collapse(): Promise<void> {
-  if (state.mode !== 'idle' && !(await flushWindow(state.mode))) return
-  for (const [role, window] of windows) if (role !== 'toolbar') window.hide()
+  if (!(await flushVisible())) return
+  for (const canvas of canvases) canvas.window.hide()
   state = { ...state, mode: 'idle', expanded: false, passthrough: false }
-  windows.get('annotation')?.setIgnoreMouseEvents(false)
+  setPassthrough(false)
   resizeToolbar()
   broadcast()
 }
@@ -163,41 +281,52 @@ async function toggleVisibility(): Promise<void> {
   else await activate(lastMode)
 }
 
-function flushWindow(role: Workspace): Promise<boolean> {
-  const window = windows.get(role)
-  if (!window || window.isDestroyed()) return Promise.resolve(false)
+function flushCanvas(canvas: CanvasWindow): Promise<boolean> {
+  if (canvas.window.isDestroyed()) return Promise.resolve(false)
   const requestId = ++flushSequence
   return new Promise((resolve) => {
     const finish = (saved: boolean) => {
       clearTimeout(timeout)
       pendingFlushes.delete(requestId)
-      if (!saved) {
-        const snapshot = canvasStates.get(role)
-        if (snapshot) canvasStates.set(role, { ...snapshot, saveStatus: 'error' })
-        if (state.mode === role) {
-          state = { ...state, saveStatus: 'error' }
-          setPassthrough(false)
-          broadcast()
-        }
-      }
       resolve(saved)
     }
     const timeout = setTimeout(() => finish(false), 2500)
-    pendingFlushes.set(requestId, { senderId: window.webContents.id, resolve: finish })
-    sendCanvasAction(role, { type: 'flush', requestId })
+    pendingFlushes.set(requestId, { senderId: canvas.window.webContents.id, resolve: finish })
+    sendCanvasAction(canvas, { type: 'flush', requestId })
   })
+}
+
+async function checkpoint(targets: CanvasWindow[]): Promise<boolean> {
+  const results = await Promise.all(targets.map(flushCanvas))
+  const failed = targets.find((_, index) => !results[index])
+  if (!failed) return true
+  if (slots[failed.slot] == null) {
+    const recoverySlots = [...slots]
+    recoverySlots[slots.indexOf(state.activeDisplayId)] = null
+    recoverySlots[failed.slot] = state.activeDisplayId
+    refreshDisplayState(recoverySlots)
+  }
+  state = { ...state, activeDisplayId: slots[failed.slot] }
+  if (failed.snapshot) failed.snapshot = { ...failed.snapshot, saveStatus: 'error' }
+  await ensureCanvases(failed.mode)
+  showWorkspace(failed.mode)
+  state = { ...state, saveStatus: 'error' }
+  broadcast()
+  return false
+}
+
+function flushVisible(): Promise<boolean> {
+  return checkpoint(
+    canvases.filter((canvas) => canvas.mode === state.mode && slots[canvas.slot] != null)
+  )
 }
 
 async function quit(): Promise<void> {
   if (quitRequested) return
   quitRequested = true
   try {
-    const roles: Workspace[] = ['board', 'annotation']
     while (!quitting) {
-      const results = await Promise.all(roles.map(flushWindow))
-      const failed = roles.find((_, index) => !results[index])
-      if (failed) {
-        showWorkspace(failed)
+      if (!(await checkpoint([...canvases]))) {
         const { response } = await dialog.showMessageBox({
           type: 'warning',
           message: '未能确认所有画布已保存',
@@ -217,7 +346,7 @@ async function quit(): Promise<void> {
   }
 }
 
-const allowedCommands = new Set<DesktopCommand>([
+const allowedCommands = new Set<string>([
   'expand',
   'collapse',
   'board',
@@ -225,7 +354,7 @@ const allowedCommands = new Set<DesktopCommand>([
   'passthrough',
   'quit',
 ])
-const allowedTools = new Set([
+const allowedTools = new Set<string>([
   'select',
   'pen',
   'eraser',
@@ -236,14 +365,40 @@ const allowedTools = new Set([
   'line',
   'arrow',
 ])
+const allowedBrushes = new Set<string>([
+  'pen',
+  'highlighter',
+  'pencil',
+  'calligraphy',
+  'marker',
+  'watercolor',
+  'crayon',
+  'dashed',
+  'glow',
+])
+
+function normalizeHexColor(color: unknown): string | null {
+  if (typeof color !== 'string') return null
+  if (/^#[a-f\d]{6}$/i.test(color)) return color
+  if (/^#[a-f\d]{3}$/i.test(color)) return color.replace(/[a-f\d]/gi, '$&$&')
+  return null
+}
+
+function isDesktopCommand(value: unknown): value is DesktopCommand {
+  if (typeof value === 'string') return allowedCommands.has(value)
+  if (!value || typeof value !== 'object') return false
+  const command = value as Record<string, unknown>
+  return command.type === 'displays' && validSelection(command.ids, displays)
+}
 
 function isCanvasCommand(value: unknown): value is DesktopToolbarCommand {
   if (!value || typeof value !== 'object' || !('type' in value)) return false
   const command = value as Record<string, unknown>
   if (command.type === 'tool')
     return typeof command.tool === 'string' && allowedTools.has(command.tool)
-  if (command.type === 'color')
-    return typeof command.color === 'string' && /^#[a-f\d]{6}$/i.test(command.color)
+  if (command.type === 'brush')
+    return typeof command.brush === 'string' && allowedBrushes.has(command.brush)
+  if (command.type === 'color') return normalizeHexColor(command.color) !== null
   if (command.type === 'size')
     return (
       typeof command.size === 'number' &&
@@ -253,14 +408,18 @@ function isCanvasCommand(value: unknown): value is DesktopToolbarCommand {
     )
   return (
     typeof command.type === 'string' &&
-    ['undo', 'redo', 'clear', 'mindmap', 'export'].includes(command.type)
+    [
+      'undo',
+      'redo',
+      'clear',
+      'mindmap',
+      'arrange',
+      'export',
+      'templates',
+      'layers',
+      'input',
+    ].includes(command.type)
   )
-}
-
-function toolbarColor(color: string): string {
-  if (/^#[a-f\d]{6}$/i.test(color)) return color
-  if (/^#[a-f\d]{3}$/i.test(color)) return color.replace(/[a-f\d]/gi, '$&$&')
-  return ''
 }
 
 function isCanvasState(value: unknown): value is DesktopCanvasState {
@@ -268,10 +427,12 @@ function isCanvasState(value: unknown): value is DesktopCanvasState {
   const next = value as Record<string, unknown>
   return (
     allowedTools.has(String(next.tool)) &&
+    allowedBrushes.has(String(next.brush)) &&
     typeof next.color === 'string' &&
     typeof next.size === 'number' &&
     Number.isFinite(next.size) &&
     next.size > 0 &&
+    typeof next.canClear === 'boolean' &&
     typeof next.canUndo === 'boolean' &&
     typeof next.canRedo === 'boolean' &&
     typeof next.elementCount === 'number' &&
@@ -282,16 +443,31 @@ function isCanvasState(value: unknown): value is DesktopCanvasState {
 }
 
 function senderRole(senderId: number): DesktopRole | undefined {
-  return [...windows].find(
-    ([, window]) => !window.isDestroyed() && window.webContents.id === senderId
-  )?.[0]
+  if (toolbar && !toolbar.isDestroyed() && toolbar.webContents.id === senderId) return 'toolbar'
+  return senderCanvas(senderId)?.mode
+}
+
+function senderCanvas(senderId: number): CanvasWindow | undefined {
+  return canvases.find(
+    (candidate) => !candidate.window.isDestroyed() && candidate.window.webContents.id === senderId
+  )
 }
 
 function installIpc(): void {
   ipcMain.handle('desktop:state', (event) => (senderRole(event.sender.id) ? state : undefined))
-  ipcMain.handle('desktop:command', (event, command: DesktopCommand) =>
+  ipcMain.handle('desktop:command', (event, command: unknown) =>
     enqueue(async () => {
-      if (!senderRole(event.sender.id) || !allowedCommands.has(command)) return
+      const role = senderRole(event.sender.id)
+      if (!role || !isDesktopCommand(command)) return
+      if (
+        role !== 'toolbar' &&
+        (command !== 'collapse' || senderCanvas(event.sender.id) !== activeCanvas())
+      )
+        return
+      if (typeof command === 'object') {
+        await updateDisplays(command.ids)
+        return
+      }
       if (command === 'board' || command === 'annotation') await activate(command)
       else if (command === 'collapse') await collapse()
       else if (command === 'expand') {
@@ -304,49 +480,50 @@ function installIpc(): void {
       } else if (command === 'quit') await quit()
     })
   )
-  ipcMain.handle('desktop:canvas-command', (event, command: unknown, mode: unknown) =>
-    enqueue(async () => {
-      if (senderRole(event.sender.id) !== 'toolbar' || !isCanvasCommand(command)) return
-      if (command.type === 'mindmap') {
-        await activate('board')
-        if (state.mode !== 'board') return
-      } else {
-        if (mode !== state.mode) return
-        if (state.mode === 'idle') await activate(lastMode)
-      }
-      if (state.mode === 'idle') return
-      if (state.passthrough) {
-        setPassthrough(false)
-        broadcast()
-      }
-      sendCanvasAction(state.mode, command)
-      windows.get(state.mode)?.focus()
-      raiseToolbar()
-    })
+  ipcMain.handle(
+    'desktop:canvas-command',
+    (event, command: unknown, mode: unknown, displayId: unknown) =>
+      enqueue(async () => {
+        if (senderRole(event.sender.id) !== 'toolbar' || !isCanvasCommand(command)) return
+        if (mode !== state.mode || displayId !== state.activeDisplayId) return
+        if (command.type === 'mindmap' || command.type === 'templates') {
+          await activate('board')
+          if (state.mode !== 'board') return
+        } else if (state.mode === 'idle') await activate(lastMode)
+        if (displayId !== state.activeDisplayId) return
+        const canvas = activeCanvas()
+        if (!canvas) return
+        if (state.passthrough) {
+          setPassthrough(false)
+          broadcast()
+        }
+        sendCanvasAction(canvas, command)
+        canvas.window.focus()
+        raiseToolbar()
+      })
   )
   ipcMain.on('desktop:canvas-state', (event, next: unknown) => {
-    const role = senderRole(event.sender.id)
-    if (!role || role === 'toolbar' || navigating.has(role) || !isCanvasState(next)) return
-    const snapshot: DesktopCanvasState = {
+    const canvas = senderCanvas(event.sender.id)
+    if (!canvas || canvas.navigating || !isCanvasState(next)) return
+    const nextSnapshot: DesktopCanvasState = {
       tool: next.tool,
-      color: toolbarColor(next.color),
+      brush: next.brush,
+      color: normalizeHexColor(next.color) ?? '',
       size: next.size,
+      canClear: next.canClear,
       canUndo: next.canUndo,
       canRedo: next.canRedo,
       elementCount: next.elementCount,
       saveStatus: next.saveStatus,
     }
-    canvasStates.set(role, snapshot)
-    const queued = queuedActions.get(role)
-    if (queued) {
-      queuedActions.delete(role)
-      for (const command of queued) {
-        if (command.type !== 'flush' || pendingFlushes.has(command.requestId))
-          sendCanvasAction(role, command)
-      }
+    canvas.snapshot = nextSnapshot
+    const queued = canvas.queue.splice(0)
+    for (const queuedCommand of queued) {
+      if (queuedCommand.type !== 'flush' || pendingFlushes.has(queuedCommand.requestId))
+        sendCanvasAction(canvas, queuedCommand)
     }
-    if (state.mode === role) {
-      state = { ...state, ...snapshot }
+    if (canvas === activeCanvas()) {
+      state = { ...state, ...nextSnapshot }
       broadcast()
     }
   })
@@ -358,47 +535,13 @@ function installIpc(): void {
   })
 }
 
-async function createWindow(role: DesktopRole): Promise<void> {
-  const area = screen.getPrimaryDisplay().workArea
-  const isToolbar = role === 'toolbar'
-  const isAnnotation = role === 'annotation'
-  const window = new BrowserWindow({
-    width: isToolbar ? 76 : isAnnotation ? area.width : Math.min(1180, area.width - 48),
-    height: isToolbar ? 80 : isAnnotation ? area.height : Math.min(800, area.height - 48),
-    ...(isToolbar ? { x: area.x + area.width - 100, y: area.y + area.height - 112 } : {}),
-    minWidth: role === 'board' ? 720 : undefined,
-    minHeight: role === 'board' ? 500 : undefined,
-    show: false,
-    frame: false,
-    transparent: role !== 'board',
-    backgroundColor: role === 'board' ? '#ffffff' : '#00000000',
-    hasShadow: role === 'board',
-    resizable: role === 'board',
-    maximizable: role === 'board',
-    fullscreenable: false,
-    skipTaskbar: role !== 'board',
-    alwaysOnTop: true,
-    title: isToolbar
-      ? 'MindNotes 悬浮工具栏'
-      : isAnnotation
-        ? 'MindNotes 屏幕批注'
-        : 'MindNotes 独立白板',
-    webPreferences: {
-      preload: path.join(currentDirectory, 'preload.cjs'),
-      additionalArguments: [`--mindnotes-role=${role}`],
-      ...(isAnnotation ? { partition: 'persist:mindnotes-screen-annotations' } : {}),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      backgroundThrottling: false,
-    },
-  })
-  windows.set(role, window)
-  window.setAlwaysOnTop(true, isToolbar ? 'screen-saver' : 'floating')
-  if (!isToolbar) {
-    window.on('focus', raiseToolbar)
-    window.on('show', raiseToolbar)
-  }
+function canvasPartition(mode: Workspace, slot: number): string | undefined {
+  if (slot > 0) return `persist:mindnotes-${mode}-slot-${slot}`
+  return mode === 'annotation' ? 'persist:mindnotes-screen-annotations' : undefined
+}
+
+function configureWindow(window: BrowserWindow): void {
+  window.setAlwaysOnTop(true, 'floating')
   window.webContents.setWindowOpenHandler(({ url }) => {
     openExternalUrl(url)
     return { action: 'deny' }
@@ -409,28 +552,131 @@ async function createWindow(role: DesktopRole): Promise<void> {
     openExternalUrl(url)
   })
   window.webContents.on('page-title-updated', (event) => event.preventDefault())
+}
+
+function openExternalUrl(url: string): void {
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:')
+      void shell.openExternal(parsed.toString())
+  } catch {
+    /* Invalid external links remain blocked. */
+  }
+}
+
+async function createCanvasWindow(mode: Workspace, slot: number, display: Display): Promise<void> {
+  const isAnnotation = mode === 'annotation'
+  const bounds = isAnnotation
+    ? annotationBounds(display)
+    : {
+        x: display.workArea.x + Math.max(24, Math.floor((display.workArea.width - 1180) / 2)),
+        y: display.workArea.y + Math.max(24, Math.floor((display.workArea.height - 800) / 2)),
+        width: Math.min(1180, display.workArea.width - 48),
+        height: Math.min(800, display.workArea.height - 48),
+      }
+  const window = new BrowserWindow({
+    ...bounds,
+    minWidth: mode === 'board' ? 540 : undefined,
+    minHeight: mode === 'board' ? 360 : undefined,
+    show: false,
+    frame: false,
+    transparent: isAnnotation,
+    backgroundColor: isAnnotation ? '#00000000' : '#ffffff',
+    hasShadow: !isAnnotation,
+    resizable: !isAnnotation,
+    maximizable: !isAnnotation,
+    fullscreenable: false,
+    skipTaskbar: isAnnotation,
+    alwaysOnTop: true,
+    title: isAnnotation ? 'MindNotes 屏幕批注' : 'MindNotes 独立白板',
+    webPreferences: {
+      preload: path.join(currentDirectory, 'preload.cjs'),
+      additionalArguments: [`--mindnotes-role=${mode}`],
+      partition: canvasPartition(mode, slot),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      backgroundThrottling: false,
+    },
+  })
+  const canvas: CanvasWindow = {
+    window,
+    mode,
+    slot,
+    navigating: false,
+    queue: [],
+  }
+  canvases.push(canvas)
+  configureWindow(window)
+  window.on('focus', () => focusCanvas(canvas))
+  window.on('show', raiseToolbar)
   window.on('close', (event) => {
     if (!quitting) {
       event.preventDefault()
       void enqueue(collapse)
     }
   })
-  window.on('closed', () => windows.delete(role))
+  window.on('closed', () => {
+    const index = canvases.indexOf(canvas)
+    if (index >= 0) canvases.splice(index, 1)
+  })
   window.webContents.on('did-start-navigation', (details) => {
     if (!details.isMainFrame || details.isSameDocument) return
-    navigating.add(role)
-    canvasStates.delete(role)
+    canvas.navigating = true
+    canvas.snapshot = undefined
   })
-  window.webContents.on('did-navigate', () => navigating.delete(role))
+  window.webContents.on('did-navigate', () => {
+    canvas.navigating = false
+  })
   window.webContents.on('did-finish-load', () =>
     window.webContents.send('desktop:state-changed', state)
   )
   if (app.isPackaged || process.argv.includes('--mindnotes-built'))
     await window.loadFile(path.join(currentDirectory, '../dist/index.html'))
   else await window.loadURL(process.env.VITE_DEV_SERVER_URL ?? 'http://127.0.0.1:3000')
-  window.setTitle(
-    isToolbar ? 'MindNotes 悬浮工具栏' : isAnnotation ? 'MindNotes 屏幕批注' : 'MindNotes 独立白板'
+  window.setTitle(isAnnotation ? 'MindNotes 屏幕批注' : 'MindNotes 独立白板')
+}
+
+async function createToolbarWindow(): Promise<void> {
+  const area = screen.getPrimaryDisplay().workArea
+  toolbar = new BrowserWindow({
+    width: 76,
+    height: 80,
+    x: area.x + area.width - 100,
+    y: area.y + area.height - 112,
+    show: false,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    resizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    title: 'MindNotes 悬浮工具栏',
+    webPreferences: {
+      preload: path.join(currentDirectory, 'preload.cjs'),
+      additionalArguments: ['--mindnotes-role=toolbar'],
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      backgroundThrottling: false,
+    },
+  })
+  configureWindow(toolbar)
+  toolbar.on('close', (event) => {
+    if (!quitting) {
+      event.preventDefault()
+      void enqueue(collapse)
+    }
+  })
+  toolbar.webContents.on('did-finish-load', () =>
+    toolbar?.webContents.send('desktop:state-changed', state)
   )
+  if (app.isPackaged || process.argv.includes('--mindnotes-built'))
+    await toolbar.loadFile(path.join(currentDirectory, '../dist/index.html'))
+  else await toolbar.loadURL(process.env.VITE_DEV_SERVER_URL ?? 'http://127.0.0.1:3000')
+  toolbar.setTitle('MindNotes 悬浮工具栏')
 }
 
 if (!app.requestSingleInstanceLock()) app.quit()
@@ -438,7 +684,7 @@ else {
   app.on('second-instance', () => {
     state = { ...state, expanded: true }
     resizeToolbar()
-    windows.get('toolbar')?.show()
+    toolbar?.show()
     broadcast()
   })
   app.on('before-quit', (event) => {
@@ -450,7 +696,12 @@ else {
   app.on('will-quit', () => globalShortcut.unregisterAll())
   void app.whenReady().then(async () => {
     installIpc()
-    await Promise.all((['board', 'annotation', 'toolbar'] as const).map(createWindow))
+    refreshDisplayState([])
+    await Promise.all([
+      ensureCanvases('board'),
+      ensureCanvases('annotation'),
+      createToolbarWindow(),
+    ])
     state = {
       ...state,
       shortcutAvailable: globalShortcut.register(
@@ -482,12 +733,12 @@ else {
       ])
     )
     tray.on('double-click', () => void enqueue(toggleVisibility))
-    screen.on('display-removed', () => {
-      resizeToolbar()
-      void enqueue(collapse)
-    })
-    screen.on('display-metrics-changed', () => resizeToolbar())
-    windows.get('toolbar')?.showInactive()
+    const handleDisplayChange = () => void enqueue(() => updateDisplays())
+    screen.on('display-added', handleDisplayChange)
+    screen.on('display-removed', handleDisplayChange)
+    screen.on('display-metrics-changed', handleDisplayChange)
+    raiseToolbar()
+    toolbar?.showInactive()
     broadcast()
   })
 }

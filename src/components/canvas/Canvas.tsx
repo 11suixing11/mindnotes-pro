@@ -24,13 +24,21 @@ import {
   clearActiveTextRecoveryDraft,
   saveActiveTextRecoveryDraftNow,
 } from '../../store/saveManager'
-import { ExportMenu } from '../export-menu'
 import { useDesktopCanvas } from '../desktop/useDesktopCanvas'
+import LayersPanel from '../layers/LayersPanel'
+import TemplateMenu from '../templates/TemplateMenu'
+import PenInputSettings from '../toolbar/PenInputSettings'
 
 const TEXT_RECOVERY_CHECKPOINT_DELAY = 350
 const TEXT_RECOVERY_CHECKPOINT_MAX_WAIT = 1250
 
-export default function Canvas({ transparent = false }: { transparent?: boolean }) {
+export default function Canvas({
+  transparent = false,
+  minimalChrome = false,
+}: {
+  transparent?: boolean
+  minimalChrome?: boolean
+}) {
   const toast = useToastStore((state) => state.show)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -168,7 +176,7 @@ export default function Canvas({ transparent = false }: { transparent?: boolean 
     return committed
   }, [flushTextRecoveryCheckpoint, textRef])
 
-  useDesktopCanvas(commitCurrentTextEdit)
+  const { panel, closePanel } = useDesktopCanvas(commitCurrentTextEdit)
 
   const scheduleTextEditCommit = useCallback(
     (session: number, force = false) => {
@@ -218,7 +226,8 @@ export default function Canvas({ transparent = false }: { transparent?: boolean 
     containerRef,
     () => getDrawStateRef.current(),
     editingTextId,
-    transparent
+    transparent,
+    minimalChrome
   )
   // c) useSelectionEngine
   const { findSnaps, snapLinesRef } = useSelectionEngine(cachedBounds)
@@ -429,7 +438,9 @@ export default function Canvas({ transparent = false }: { transparent?: boolean 
     <>
       <div
         ref={containerRef}
-        className={transparent ? 'canvas-surface' : 'canvas-surface canvas-grid-bg'}
+        className={
+          transparent || minimalChrome ? 'canvas-surface' : 'canvas-surface canvas-grid-bg'
+        }
         onDrop={handleDrop}
         onDragOver={handleDragOver}
         onContextMenu={handleContextMenu}
@@ -457,12 +468,7 @@ export default function Canvas({ transparent = false }: { transparent?: boolean 
             height: '100%',
           }}
         />
-        {!transparent && <EmptyCanvasState />}
-        {transparent && (
-          <div className="annotation-file-menu">
-            <ExportMenu />
-          </div>
-        )}
+        {!transparent && !minimalChrome && <EmptyCanvasState />}
         <CanvasAccessibilityView onEditText={editTextFromAccessibility} />
         {editingText &&
           (() => {
@@ -619,6 +625,13 @@ export default function Canvas({ transparent = false }: { transparent?: boolean 
               : overlay
           })()}
       </div>
+      {panel === 'templates' && <TemplateMenu onDismiss={closePanel} />}
+      {panel === 'input' && <PenInputSettings onDismiss={closePanel} />}
+      {panel === 'layers' && (
+        <div className="layers-dock">
+          <LayersPanel onDismiss={closePanel} />
+        </div>
+      )}
       {/* 右键上下文菜单 */}
       {contextMenu && (
         <ContextMenu x={contextMenu.x} y={contextMenu.y} onClose={handleCloseContextMenu} />

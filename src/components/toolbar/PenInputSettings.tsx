@@ -4,13 +4,16 @@ import { SlidersHorizontal } from 'lucide-react'
 import { useInputSettingsStore } from '../../store/useInputSettingsStore'
 import { useDialogFocus } from '../useDialogFocus'
 
-export default function PenInputSettings() {
-  const [open, setOpen] = useState(false)
+export default function PenInputSettings({ onDismiss }: { onDismiss?: () => void }) {
+  const [open, setOpen] = useState(Boolean(onDismiss))
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [position, setPosition] = useState({ top: 8, left: 8 })
   const { pressureEnabled, pressureSensitivity, stylusEraserEnabled, secondaryButtonAction } =
     useInputSettingsStore()
-  const close = useCallback(() => setOpen(false), [])
+  const close = useCallback(() => {
+    if (onDismiss) onDismiss()
+    else setOpen(false)
+  }, [onDismiss])
   const panelRef = useDialogFocus<HTMLDivElement>({ open, onClose: close })
 
   const toggle = useCallback(() => {
@@ -27,19 +30,21 @@ export default function PenInputSettings() {
 
   return (
     <>
-      <button
-        ref={buttonRef}
-        type="button"
-        className="abtn"
-        onClick={toggle}
-        aria-label="笔输入设置"
-        title="笔输入设置"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls="pen-input-settings"
-      >
-        <SlidersHorizontal size={15} aria-hidden="true" />
-      </button>
+      {!onDismiss && (
+        <button
+          ref={buttonRef}
+          type="button"
+          className="abtn"
+          onClick={toggle}
+          aria-label="笔输入设置"
+          title="笔输入设置"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-controls="pen-input-settings"
+        >
+          <SlidersHorizontal size={15} aria-hidden="true" />
+        </button>
+      )}
       {open &&
         createPortal(
           <>
