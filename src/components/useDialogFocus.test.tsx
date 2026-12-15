@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { useDialogFocus } from './useDialogFocus'
 
@@ -87,6 +87,20 @@ function MenuHarness() {
 }
 
 describe('useDialogFocus', () => {
+  it('handles Escape as soon as a newly mounted panel is visible', () => {
+    function ImmediateEscape() {
+      const [open, setOpen] = useState(true)
+      const dialogRef = useDialogFocus<HTMLDivElement>({ open, onClose: () => setOpen(false) })
+      useLayoutEffect(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+      }, [])
+      return open ? <div ref={dialogRef} role="dialog" /> : null
+    }
+
+    render(<ImmediateEscape />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('focuses the dialog, traps Tab, closes on Escape, and restores the trigger focus', async () => {
     render(<DialogHarness />)
     const trigger = screen.getByRole('button', { name: 'Open dialog' })

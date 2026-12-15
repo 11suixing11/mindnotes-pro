@@ -16,6 +16,7 @@ import { useMermaidPaste } from './components/app/useMermaidPaste'
 import FirstUseNotice from './components/app/FirstUseNotice'
 import { DesktopBoardHeader } from './components/desktop/FloatingToolbar'
 import MindmapTools from './components/mindmap/MindmapTools'
+import ExportMenu from './components/export-menu/ExportMenu'
 
 export default function App() {
   const mainContentRef = useRef<HTMLElement>(null)
@@ -29,6 +30,7 @@ export default function App() {
   useMermaidPaste()
   const desktopRole = window.mindnotesDesktop?.role
   const annotation = desktopRole === 'annotation'
+  const desktopBoard = desktopRole === 'board'
 
   if (!loaded) {
     return <LoadingScreen />
@@ -53,7 +55,7 @@ export default function App() {
         跳到画布
       </a>
       <div
-        className={`app-shell ${desktopRole === 'board' ? 'desktop-board' : ''}`}
+        className={`app-shell ${desktopBoard ? 'desktop-board' : ''}`}
         style={{ background: annotation ? 'transparent' : bgColor }}
       >
         <main
@@ -65,20 +67,27 @@ export default function App() {
           <h1 id="workspace-title" className="sr-only">
             MindNotes Pro 画板
           </h1>
-          {desktopRole === 'board' && <DesktopBoardHeader />}
-          <Canvas transparent={annotation} />
-          {!annotation && <Toolbar canInstall={canInstall} onInstall={() => void installApp()} />}
-          {!annotation && <MindmapTools />}
-          {!annotation && (
+          {desktopBoard && <DesktopBoardHeader />}
+          <Canvas transparent={annotation} minimalChrome={desktopBoard} />
+          {desktopRole ? (
+            <ExportMenu showTrigger={false} />
+          ) : (
+            <Toolbar canInstall={canInstall} onInstall={() => void installApp()} />
+          )}
+          {!annotation && <MindmapTools visible={!desktopBoard} />}
+          {!desktopRole && (
             <div className="layers-dock">
               <LayersPanel />
             </div>
           )}
           <ToastContainer />
           <ConfirmModal />
-          {!annotation && <AppStatusBar onOpenShortcuts={() => setShortcutsOpen(true)} />}
-          {!annotation && <FirstUseNotice />}
-
+          {!desktopRole && (
+            <>
+              <AppStatusBar onOpenShortcuts={() => setShortcutsOpen(true)} />
+              <FirstUseNotice />
+            </>
+          )}
           <KeyboardShortcutsHelp
             open={shortcutsOpen}
             onClose={handleShortcutsClose}

@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.3.0] - 2026-12-15
+
+**多屏会话与纯白板** · 在悬浮栏的「会话屏幕」中勾选显示器，点「应用」即可切换。启动时默认选中主屏。要移动当前画布，请先取消原屏、勾选目标屏，再一次性应用。多屏同时开启时，每块屏幕都能独立书写和撤销。
+
+白板顶部只保留材质与底色。绘图、导图、撤销和导出集中在悬浮栏，图层、模板库和笔输入设置在「更多」里。升级前请分别导出重要画布的 JSON 备份。
+
+### Added
+
+- Select one or more displays for whiteboards and screen annotations. Click a canvas to bring the floating toolbar to that display.
+- Work on independent canvases with separate undo histories and local saves. The first canvas keeps the existing board and annotation storage. To resume a second canvas after restarting, select both displays again.
+
+### Changed
+
+- The desktop board opens on plain white paper. Its header offers a background color and five paper styles. Drawing tools, brushes, export and editing commands now share a single floating toolbar.
+
+### Fixed
+
+- Switching between displays with different scale factors now refreshes canvas resolution and keeps windows within the selected workspace. On Windows, the annotation overlay no longer intercepts clicks at the adjacent display's edge.
+- Escape closes a dialog even when pressed immediately after it opens.
+- After recovering a hidden canvas that failed to save, switching back restores the previous display assignment without restarting.
+- Grids enabled with Shift+G or Shift+S remain visible on the minimal desktop board.
+
 ## [5.2.0] - 2026-12-14
 
 **悬浮白板与思维导图** · 桌面端启动后点击悬浮按钮，选择「屏幕批注」或「白板」。按 `Ctrl+Alt+W` 呼出或收起，批注时按 `Ctrl+Alt+D` 操作下方应用。网页版也能创建导图、粘贴 Mermaid 图表和导入背景图。升级前请先导出 JSON 备份。
@@ -391,7 +413,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Basic canvas with undo/redo
 - LocalStorage persistence
 
-[Unreleased]: https://github.com/11suixing11/mindnotes-pro/compare/v5.2.0...HEAD
+[Unreleased]: https://github.com/11suixing11/mindnotes-pro/compare/v5.3.0...HEAD
+[5.3.0]: https://github.com/11suixing11/mindnotes-pro/compare/v5.2.0...v5.3.0
 [5.2.0]: https://github.com/11suixing11/mindnotes-pro/compare/v5.1.2...v5.2.0
 [5.1.2]: https://github.com/11suixing11/mindnotes-pro/compare/v5.1.1...v5.1.2
 [5.1.1]: https://github.com/11suixing11/mindnotes-pro/compare/v5.1.0...v5.1.1

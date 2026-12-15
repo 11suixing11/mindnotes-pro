@@ -24,7 +24,7 @@ function layerElementsLabel(count: number) {
   return `${count} 个元素`
 }
 
-export default function LayersPanel() {
+export default function LayersPanel({ onDismiss }: { onDismiss?: () => void }) {
   const layers = useAppStore((state) => state.layers)
   const activeLayerId = useAppStore((state) => state.activeLayerId)
   const elements = useAppStore((state) => state.elements)
@@ -39,16 +39,20 @@ export default function LayersPanel() {
   const moveSelectedToLayer = useAppStore((state) => state.moveSelectedToLayer)
   const confirm = useConfirm()
 
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(Boolean(onDismiss))
   const [isMobileViewport, setIsMobileViewport] = useState(
     () => typeof window !== 'undefined' && window.innerWidth <= 768
   )
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
-  const closePanel = useCallback(() => setExpanded(false), [])
+  const modal = expanded && (isMobileViewport || Boolean(onDismiss))
+  const closePanel = useCallback(() => {
+    if (onDismiss) onDismiss()
+    else setExpanded(false)
+  }, [onDismiss])
   const panelRef = useDialogFocus<HTMLElement>({
-    open: expanded && isMobileViewport,
+    open: modal,
     onClose: closePanel,
   })
 
@@ -100,7 +104,7 @@ export default function LayersPanel() {
 
   return (
     <>
-      {expanded && isMobileViewport && (
+      {modal && (
         <button
           type="button"
           className="layers-sheet-overlay"
@@ -112,10 +116,10 @@ export default function LayersPanel() {
       <section
         className={`layers-panel${expanded ? ' layers-panel-expanded' : ''}`}
         ref={panelRef}
-        role={expanded && isMobileViewport ? 'dialog' : 'region'}
+        role={modal ? 'dialog' : 'region'}
         aria-label="图层"
-        aria-modal={expanded && isMobileViewport ? true : undefined}
-        aria-labelledby={expanded && isMobileViewport ? 'layers-panel-title' : undefined}
+        aria-modal={modal || undefined}
+        aria-labelledby={modal ? 'layers-panel-title' : undefined}
       >
         <div className="layers-header">
           <button
@@ -123,7 +127,7 @@ export default function LayersPanel() {
             className="layers-toggle"
             aria-expanded={expanded}
             aria-label={expanded ? '收起图层' : '展开图层'}
-            onClick={() => setExpanded((value) => !value)}
+            onClick={expanded ? closePanel : () => setExpanded(true)}
           >
             {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
             <Layers3 size={16} aria-hidden="true" />
