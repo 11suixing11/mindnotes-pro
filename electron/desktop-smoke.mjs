@@ -194,6 +194,16 @@ async function expectPlainBoard(board) {
     })
   await expect.poll(uniform).toBe(true)
   await board.screenshot({ path: path.join(qa, 'plain-board.png') })
+  await board.locator('#main-canvas').focus()
+  await board.keyboard.press('Shift+G')
+  await expect.poll(uniform).toBe(false)
+  await board.keyboard.press('Shift+G')
+  await expect.poll(uniform).toBe(true)
+  await board.keyboard.press('Shift+S')
+  await expect.poll(uniform).toBe(false)
+  await board.keyboard.press('Shift+S')
+  await board.keyboard.press('Shift+G')
+  await expect.poll(uniform).toBe(true)
   for (const style of ['grid', 'dots', 'ruled', 'notebook']) {
     await material.selectOption(style)
     await expect.poll(uniform).toBe(false)
@@ -329,6 +339,106 @@ async function checkRestoredBoard(toolbar) {
   report.checks.push({
     name: 'reselected second board restores independent paper and ink after restart, Escape collapses both',
   })
+  return restored
+}
+
+async function checkHiddenRecovery(toolbar, board, recovered) {
+  let simulated = false
+  if (!recovered) {
+    simulated = true
+    await application.evaluate(({ screen }) => {
+      const original = screen.getAllDisplays.bind(screen)
+      const primary = screen.getPrimaryDisplay()
+      const secondary = { ...primary, id: primary.id + 1, label: 'QA recovery display' }
+      screen.getAllDisplays = () => [primary, secondary]
+      globalThis.restoreActualDisplays = () => {
+        screen.getAllDisplays = original
+        screen.emit('display-removed', {}, secondary)
+      }
+      screen.emit('display-added', {}, secondary)
+    })
+    await expect(toolbar.getByRole('checkbox')).toHaveCount(2)
+    const anotherWindow = application.waitForEvent('window')
+    await toolbar.getByRole('checkbox', { name: /^显示器/ }).check()
+    await toolbar.getByRole('button', { name: '应用', exact: true }).click()
+    recovered = await anotherWindow
+    await expect(recovered.locator('#main-canvas')).toBeVisible()
+    await (await application.browserWindow(recovered)).evaluate((window) => window.focus())
+    await expectState(toolbar, { mode: 'board', elementCount: 0 })
+    await recovered.getByLabel('白板材质').selectOption('dots')
+    await toolbar.getByRole('button', { name: '画笔', exact: true }).click()
+    await recovered.mouse.move(150, 180)
+    await recovered.mouse.down()
+    await recovered.mouse.move(250, 230, { steps: 8 })
+    await recovered.mouse.up()
+    await expectState(toolbar, { elementCount: 1 })
+    await toolbar.getByRole('checkbox', { name: /^显示器/ }).uncheck()
+    await toolbar.getByRole('button', { name: '应用', exact: true }).click()
+  }
+  const { displays } = await toolbar.evaluate(() => window.mindnotesDesktop.getState())
+  const native = await application.browserWindow(recovered)
+  const targetId = await native.evaluate((window) => window.id)
+  await application.evaluate(({ screen, BrowserWindow, dialog, ipcMain }, id) => {
+    const originalDisplays = screen.getAllDisplays.bind(screen)
+    const primary = screen.getPrimaryDisplay()
+    const secondary = originalDisplays().find((display) => display.id !== primary.id)
+    const target = BrowserWindow.fromId(id).webContents
+    const originalSend = target.send.bind(target)
+    const originalDialog = dialog.showMessageBox
+    target.send = (channel, ...args) => {
+      if (channel === 'desktop:canvas-action' && args[0]?.type === 'flush') {
+        target.send = originalSend
+        ipcMain.emit('desktop:flush-complete', { sender: target }, args[0].requestId, false)
+        return
+      }
+      return originalSend(channel, ...args)
+    }
+    dialog.showMessageBox = async () => {
+      dialog.showMessageBox = originalDialog
+      return { response: 0, checkboxChecked: false }
+    }
+    globalThis.restoreRecoveryDisplays = () => {
+      screen.getAllDisplays = originalDisplays
+      screen.emit('display-added', {}, secondary)
+    }
+    screen.getAllDisplays = () => [primary]
+    screen.emit('display-removed', {}, secondary)
+  }, targetId)
+  await expect(toolbar.getByRole('checkbox')).toHaveCount(1)
+  await expectState(toolbar, { elementCount: 8, mode: 'board' })
+  await toolbar.evaluate(() => window.mindnotesDesktop.command('quit'))
+  await expectState(toolbar, { elementCount: 1, saveStatus: 'error' })
+  await expect(recovered.getByLabel('白板材质')).toHaveValue('dots')
+  await toolbar.getByRole('button', { name: '导出当前画布' }).click()
+  await expect(recovered.getByRole('dialog', { name: '文件操作' })).toBeVisible()
+  await recovered.keyboard.press('Escape')
+  await toolbar.getByRole('button', { name: '白板', exact: true }).click()
+  await expectState(toolbar, { elementCount: 8, mode: 'board' })
+  await expect(board.getByLabel('白板材质')).toHaveValue('ruled')
+  await application.evaluate(() => {
+    globalThis.restoreRecoveryDisplays()
+    delete globalThis.restoreRecoveryDisplays
+  })
+  await expect(toolbar.getByRole('checkbox')).toHaveCount(displays.length)
+  const secondaryBox = toolbar.getByRole('checkbox', { name: /^显示器/ }).first()
+  await secondaryBox.check()
+  await toolbar.getByRole('button', { name: '应用', exact: true }).click()
+  await native.evaluate((window) => window.focus())
+  await expectState(toolbar, { elementCount: 1, mode: 'board' })
+  await secondaryBox.uncheck()
+  await toolbar.getByRole('button', { name: '应用', exact: true }).click()
+  await expectState(toolbar, { elementCount: 8, mode: 'board' })
+  report.checks.push({
+    name: 'hidden canvas save recovery restores the original board on one display and preserves both canvases',
+    simulatedTopology: true,
+  })
+  if (simulated) {
+    await application.evaluate(() => {
+      globalThis.restoreActualDisplays()
+      delete globalThis.restoreActualDisplays
+    })
+    await expect(toolbar.getByRole('checkbox')).toHaveCount(1)
+  }
 }
 
 try {
@@ -700,7 +810,9 @@ try {
   await expectState(toolbar, { mode: 'board', elementCount: 8 })
   await expect(board.getByLabel('白板材质')).toHaveValue('ruled')
   await expect(board.getByLabel('白板颜色')).toHaveValue('#e7f2ff')
-  await checkRestoredBoard(toolbar)
+  const recoveredBoard = await checkRestoredBoard(toolbar)
+  await toolbar.getByRole('button', { name: '白板', exact: true }).click()
+  await checkHiddenRecovery(toolbar, board, recoveredBoard)
   await toolbar.getByRole('button', { name: '屏幕批注', exact: true }).click()
   await expect
     .poll(() =>
@@ -710,6 +822,9 @@ try {
   report.checks.push({
     name: 'independent board and annotation contents both survive native app restart',
   })
+  const retainedWindowCount = await application.evaluate(
+    ({ BrowserWindow }) => BrowserWindow.getAllWindows().length
+  )
   await application.evaluate(({ BrowserWindow, dialog, ipcMain }, evidencePath) => {
     const target = BrowserWindow.getAllWindows().find((window) =>
       window.getTitle().includes('屏幕批注')
@@ -750,7 +865,7 @@ try {
   await expect(toolbar.getByRole('status')).toContainText('保存失败')
   expect(
     await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)
-  ).toBe(3 + Number((await toolbar.getByRole('checkbox').count()) > 1))
+  ).toBe(retainedWindowCount)
   await closeIsolatedApp(toolbar)
   const retry = JSON.parse(await readFile(retryEvidence, 'utf8'))
   expect(retry.missed).toHaveLength(2)

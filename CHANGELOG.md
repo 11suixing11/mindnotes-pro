@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Switching between displays with different scale factors now refreshes canvas resolution and keeps windows within the selected workspace. On Windows, the annotation overlay no longer intercepts clicks at the adjacent display's edge.
 - Escape closes a dialog even when pressed immediately after it opens.
+- After recovering a hidden canvas that failed to save, switching back restores the previous display assignment without restarting.
+- Grids enabled with Shift+G or Shift+S remain visible on the minimal desktop board.
 
 ## [5.2.0] - 2026-12-14
 

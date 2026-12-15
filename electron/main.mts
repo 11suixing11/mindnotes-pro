@@ -77,6 +77,7 @@ let quitting = false
 let quitRequested = false
 let lastMode: Workspace = 'board'
 let slots: DisplaySlots = []
+let recoveryAssignment: DisplaySlots | null = null
 let flushSequence = 0
 let desktopOperations = Promise.resolve()
 const pendingFlushes = new Map<number, { senderId: number; resolve: (saved: boolean) => void }>()
@@ -249,14 +250,14 @@ function showWorkspace(mode: Workspace, passthrough = false): void {
 
 async function activate(mode: Workspace): Promise<void> {
   const previousMode = state.mode
-  if (previousMode !== mode && !(await flushVisible())) return
+  if ((previousMode !== mode || recoveryAssignment) && !(await flushVisible())) return
   await ensureCanvases(mode)
   showWorkspace(mode)
 }
 
 async function updateDisplays(ids?: number[]): Promise<void> {
-  const next = ids ? assignDisplays(slots, ids) : slots
   if (ids && !(await flushVisible())) return
+  const next = ids ? assignDisplays(slots, ids) : slots
   refreshDisplayState(next)
   if (state.mode === 'idle') {
     resizeToolbar()
@@ -299,8 +300,15 @@ function flushCanvas(canvas: CanvasWindow): Promise<boolean> {
 async function checkpoint(targets: CanvasWindow[]): Promise<boolean> {
   const results = await Promise.all(targets.map(flushCanvas))
   const failed = targets.find((_, index) => !results[index])
-  if (!failed) return true
+  if (!failed) {
+    if (recoveryAssignment) {
+      refreshDisplayState(recoveryAssignment)
+      recoveryAssignment = null
+    }
+    return true
+  }
   if (slots[failed.slot] == null) {
+    recoveryAssignment ??= [...slots]
     const recoverySlots = [...slots]
     recoverySlots[slots.indexOf(state.activeDisplayId)] = null
     recoverySlots[failed.slot] = state.activeDisplayId

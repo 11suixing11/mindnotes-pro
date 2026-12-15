@@ -286,7 +286,7 @@ export function useCanvasRenderer(
     // 导入的背景图：铺在背景色之上、网格辅助线与元素之下
     if (!transparent) drawCanvasBackgroundImage(ctx, canvasSize, st.backgroundImage, vb)
     // Draw grid overlay if enabled
-    if (!transparent && !minimalChrome && ds.showGrid) {
+    if (!transparent && ds.showGrid) {
       ctx.save()
       ctx.scale(vb.zoom, vb.zoom)
       ctx.translate(-vb.x, -vb.y)
