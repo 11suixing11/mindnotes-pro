@@ -1,0 +1,16 @@
+pub mod app;
+pub mod brushes;
+pub mod desktop;
+pub mod eraser;
+pub mod export;
+pub mod geometry;
+pub mod mindmap;
+pub mod model;
+pub mod preferences;
+pub mod render;
+pub mod storage;
+pub mod svg;
+pub mod templates;
+pub mod transforms;
+mod ui;
+pub mod workspace;

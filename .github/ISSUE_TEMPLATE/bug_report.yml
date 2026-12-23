@@ -62,18 +62,18 @@ body:
   - type: input
     id: environment
     attributes:
-      label: Browser & OS
+      label: MindNotes version & OS
       description: Provide browser and OS info
-      placeholder: 'Chrome 126 / Windows 11'
+      placeholder: '6.0.0 / Windows 11 x64'
     validations:
       required: true
 
   - type: input
     id: version
     attributes:
-      label: MindNotes Pro Version
+      label: MindNotes Version
       description: Version, release tag, or commit you are using
-      placeholder: '5.0.1 (or an exact commit/tag)'
+      placeholder: '6.0.0 (or an exact commit/tag)'
     validations:
       required: true
 
@@ -126,3 +126,4 @@ body:
           required: true
         - label: I can reproduce this issue consistently
           required: false
+

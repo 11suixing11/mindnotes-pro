@@ -1,0 +1,196 @@
+{
+  "format": "mindnotes-pro-backup",
+  "version": 5,
+  "exportedAt": "2026-12-22T00:00:00Z",
+  "document": {
+    "title": "原生白板 · 迁移示例",
+    "elements": [
+      {
+        "type": "text",
+        "id": "caption",
+        "layerId": "layer-1",
+        "x": 110,
+        "y": 55,
+        "width": 700,
+        "height": 30,
+        "content": "一张白板，把想法连接起来",
+        "fontSize": 20,
+        "color": "#6f675c"
+      },
+      {
+        "type": "shape",
+        "id": "root",
+        "layerId": "layer-1",
+        "groupId": "root-group",
+        "kind": "rectangle",
+        "x": 110,
+        "y": 205,
+        "w": 240,
+        "h": 120,
+        "color": "#2b241d",
+        "size": 2,
+        "fillColor": "#fffdf9"
+      },
+      {
+        "type": "text",
+        "id": "root-text",
+        "layerId": "layer-1",
+        "groupId": "root-group",
+        "x": 143,
+        "y": 242,
+        "width": 185,
+        "height": 48,
+        "content": "新的想法",
+        "fontSize": 32,
+        "color": "#2b241d"
+      },
+      {
+        "type": "shape",
+        "id": "branch-1",
+        "layerId": "layer-1",
+        "groupId": "branch-1-group",
+        "kind": "rectangle",
+        "x": 570,
+        "y": 105,
+        "w": 285,
+        "h": 120,
+        "color": "#90b888",
+        "size": 2,
+        "fillColor": "#eef3e8"
+      },
+      {
+        "type": "text",
+        "id": "branch-1-text",
+        "layerId": "layer-1",
+        "groupId": "branch-1-group",
+        "x": 600,
+        "y": 127,
+        "width": 230,
+        "height": 76,
+        "content": "写下来\n画笔 · 文字 · 图片",
+        "fontSize": 24,
+        "color": "#2b241d"
+      },
+      {
+        "type": "shape",
+        "id": "branch-2",
+        "layerId": "layer-1",
+        "groupId": "branch-2-group",
+        "kind": "rectangle",
+        "x": 570,
+        "y": 350,
+        "w": 285,
+        "h": 120,
+        "color": "#90b4d0",
+        "size": 2,
+        "fillColor": "#eef3f6"
+      },
+      {
+        "type": "text",
+        "id": "branch-2-text",
+        "layerId": "layer-1",
+        "groupId": "branch-2-group",
+        "x": 600,
+        "y": 372,
+        "width": 230,
+        "height": 76,
+        "content": "整理与分享\nJSON 备份 · SVG 图片",
+        "fontSize": 24,
+        "color": "#2b241d"
+      },
+      {
+        "type": "shape",
+        "id": "arrow-1",
+        "layerId": "layer-1",
+        "kind": "arrow",
+        "x": 350,
+        "y": 265,
+        "w": 220,
+        "h": -100,
+        "color": "#90b888",
+        "size": 2,
+        "startBinding": {
+          "targetId": "root",
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "endBinding": {
+          "targetId": "branch-1",
+          "anchorX": 0,
+          "anchorY": 0.5
+        }
+      },
+      {
+        "type": "shape",
+        "id": "arrow-2",
+        "layerId": "layer-1",
+        "kind": "arrow",
+        "x": 350,
+        "y": 265,
+        "w": 220,
+        "h": 145,
+        "color": "#90b4d0",
+        "size": 2,
+        "startBinding": {
+          "targetId": "root",
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "endBinding": {
+          "targetId": "branch-2",
+          "anchorX": 0,
+          "anchorY": 0.5
+        }
+      },
+      {
+        "type": "stroke",
+        "id": "underline",
+        "layerId": "layer-1",
+        "points": [
+          [
+            142,
+            304
+          ],
+          [
+            169,
+            307
+          ],
+          [
+            206,
+            305
+          ],
+          [
+            242,
+            309
+          ],
+          [
+            277,
+            305
+          ],
+          [
+            310,
+            306
+          ]
+        ],
+        "color": "#d0b888",
+        "size": 4,
+        "brush": "pen",
+        "opacity": 1
+      }
+    ],
+    "layers": [
+      {
+        "id": "layer-1",
+        "name": "图层 1",
+        "visible": true,
+        "locked": false,
+        "order": 0,
+        "createdAt": 0,
+        "updatedAt": 0
+      }
+    ],
+    "activeLayerId": "layer-1",
+    "bgColor": "#faf9f5",
+    "backgroundStyle": "dots"
+  }
+}

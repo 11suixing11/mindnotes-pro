@@ -1,6 +1,6 @@
 # Security Policy
 
-MindNotes Pro is a local-first browser app. User drawings and documents are intended to stay in browser storage unless a user explicitly exports or imports files.
+MindNotes Pro is a local-first native Windows desktop app. User drawings and documents are intended to stay in local application storage unless a user explicitly exports or imports files.
 
 ## Supported Version
 
@@ -31,3 +31,4 @@ Security issues that matter for this project include:
 - Dependency vulnerabilities that are reachable in the app.
 
 Low-risk dependency audit warnings are still useful, but they can be reported as regular issues without exploit details.
+

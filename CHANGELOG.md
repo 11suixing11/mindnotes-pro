@@ -1,4 +1,4 @@
-﻿# Changelog
+# Changelog
 
 All notable changes to this project will be documented in this file.
 
@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [6.0.0] - 2026-12-24
+
+- First public native Rust desktop release with installer and portable Windows x64 packages.
+- Added floating pen, screen annotation, persisted history, Mermaid diagrams, templates, layered editing and SVG/PNG/JPEG/PDF export.
+- Replaced the browser/Electron runtime with egui, eframe and WGPU.
 
 ## [5.3.0] - 2026-12-15
 
@@ -413,7 +419,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Basic canvas with undo/redo
 - LocalStorage persistence
 
-[Unreleased]: https://github.com/11suixing11/mindnotes-pro/compare/v5.3.0...HEAD
+[Unreleased]: https://github.com/11suixing11/mindnotes-pro/compare/v6.0.0...HEAD
+[6.0.0]: https://github.com/11suixing11/mindnotes-pro/compare/v5.3.0...v6.0.0
 [5.3.0]: https://github.com/11suixing11/mindnotes-pro/compare/v5.2.0...v5.3.0
 [5.2.0]: https://github.com/11suixing11/mindnotes-pro/compare/v5.1.2...v5.2.0
 [5.1.2]: https://github.com/11suixing11/mindnotes-pro/compare/v5.1.1...v5.1.2
@@ -443,3 +450,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [1.1.2]: https://github.com/11suixing11/mindnotes-pro/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/11suixing11/mindnotes-pro/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/11suixing11/mindnotes-pro/compare/v1.0.0...v1.1.0
+

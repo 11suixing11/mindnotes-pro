@@ -1,99 +1,91 @@
 <div align="center">
-  <img src=".github/cover.svg" width="100%" alt="MindNotes Pro — local-first whiteboard" />
-  <p><strong>Draw over a slide, sketch on a blank board, or turn an outline into a mind map.</strong><br />Your work stays on your device. No account required.</p>
-  <p>
-    <a href="https://11suixing11.github.io/mindnotes-pro/"><img src="https://img.shields.io/badge/Open_web_app-0f7d78?style=for-the-badge" alt="Open web app" /></a>
-    <a href="https://github.com/11suixing11/mindnotes-pro/releases/download/v5.3.0/mindnotes-pro-v5.3.0-windows-x64-setup.exe"><img src="https://img.shields.io/badge/Windows_x64-514bb8?style=for-the-badge" alt="Download the Windows x64 installer" /></a>
-    <a href="https://github.com/11suixing11/mindnotes-pro/releases/tag/v5.3.0"><img src="https://img.shields.io/badge/All_downloads-v5.3.0-1b4356?style=for-the-badge" alt="All v5.3.0 downloads" /></a>
-  </p>
-  <p><strong>English</strong> · <a href="README_CN.md">简体中文</a> · <a href="README_JA.md">日本語</a> &nbsp; | &nbsp; <a href="CHANGELOG.md">What's new</a> · <a href="https://github.com/11suixing11/mindnotes-pro/issues">Feedback</a></p>
+
+# MindNotes Pro
+
+**A local-first whiteboard and screen annotation tool, rebuilt in native Rust.**
+
+[![Rust](https://img.shields.io/badge/Rust-native-000000?logo=rust)](https://www.rust-lang.org/) [![Windows](https://img.shields.io/badge/Windows-x64-0078D4?logo=windows)](https://github.com/11suixing11/mindnotes-pro/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-2f6fdb.svg)](LICENSE)
+
+[Download the installer](https://github.com/11suixing11/mindnotes-pro/releases/latest) · [Download portable ZIP](https://github.com/11suixing11/mindnotes-pro/releases/latest) · [Migration notes](MIGRATION.md)
+
 </div>
 
-## Pick a workspace
+![MindNotes Pro native Rust release](docs/images/hero.png)
 
-| Where you work  | Get started                                                                                                                                                                                                                                                     | What you get                                                                                  |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Browser         | [Open the canvas](https://11suixing11.github.io/mindnotes-pro/)                                                                                                                                                                                                 | Drawing, editable diagrams and offline use after the first load.                              |
-| Windows x64     | [Installer](https://github.com/11suixing11/mindnotes-pro/releases/download/v5.3.0/mindnotes-pro-v5.3.0-windows-x64-setup.exe) · [Portable](https://github.com/11suixing11/mindnotes-pro/releases/download/v5.3.0/mindnotes-pro-v5.3.0-windows-x64-portable.exe) | A floating launcher, transparent annotations and a separate always-on-top board.              |
-| Linux x64       | [AppImage](https://github.com/11suixing11/mindnotes-pro/releases/download/v5.3.0/mindnotes-pro-v5.3.0.AppImage)                                                                                                                                                 | Make the file executable before opening. Overlay behavior depends on the desktop environment. |
-| Your own server | [Static web build](https://github.com/11suixing11/mindnotes-pro/releases/download/v5.3.0/mindnotes-pro-v5.3.0.tar.gz)                                                                                                                                           | Extract and serve over HTTPS. No application backend required.                                |
+![MindNotes native whiteboard with Mermaid flowchart and rich text](docs/images/whiteboard.png)
 
-The interface is in Simplified Chinese. The Windows builds are unsigned. Check your download against [SHA256SUMS](https://github.com/11suixing11/mindnotes-pro/releases/download/v5.3.0/SHA256SUMS). The portable app saves to the local user profile. To move your work to another computer, export a JSON backup.
+MindNotes keeps drawing, editable diagrams, presentations and screen ink in one desktop workspace. The Rust edition replaces the browser and Electron runtime with a native egui / eframe / WGPU application. Your boards stay on your machine and the app works offline after download.
 
-## Draw over a presentation
+## Get started
 
-<p align="center"><img src=".github/floating-toolbar.png" width="700" alt="Floating toolbar with display checkboxes, annotation and board modes, drawing tools and a mind map button" /></p>
+### Windows installer
 
-1. Expand the floating button. The primary display is selected at startup. To change it, check one or more displays under **会话屏幕**, click **应用**, then choose **屏幕批注**.
-2. Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>D</kbd> to click through the ink and advance a slide. Press again to draw.
-3. Choose **白板** for a resizable board. Its header has just the paper style and background color controls. Use the floating toolbar for drawing, undo and export. **更多** opens layers, templates and pen input settings.
-4. Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>W</kbd> to collapse or reopen the workspace. Use the tray menu to quit.
+Download MindNotes-Pro-6.0.0-windows-x64-setup.exe, run it, and choose whether to create Start menu and desktop shortcuts. The installer adds the whiteboard and floating pen entries, registers an uninstaller, and keeps your boards when you remove the program.
 
-To move one canvas, uncheck its display and check the new one before clicking **应用**. Selecting multiple displays gives each its own canvas. Click a canvas to move the toolbar to that display. After restarting, select the second display again to resume its canvas.
+### Portable edition
 
-The board and annotation layer keep separate drawings, undo histories and recovery drafts. An export includes your marks. The slide underneath stays out of the file.
+Download MindNotes-Pro-6.0.0-windows-x64-portable.zip, extract it anywhere, and run mindnotes-rs.exe. mindnotes-pen.exe opens the floating pen directly. No Node.js, browser, Rust toolchain or administrator rights are needed.
 
-## Plan a night under the stars
+## What you can do
 
-Choose **思维导图** on the web or **导图** in the floating toolbar. Double-click the center topic to rename it. Select a topic and press <kbd>Tab</kbd> for a child or <kbd>Enter</kbd> for a sibling. To rearrange branches, choose **整理** on the web or **更多 → 整理导图** in the floating toolbar.
+- Draw on an infinite canvas with nine brushes, pressure response, smooth strokes, shapes, arrows and local or whole-stroke erasing.
+- Add Chinese and Latin text with bold, italic, underline, alignment and background styles. Insert PNG, JPEG and WebP images from files, drag and drop or the clipboard.
+- Select, transform, rotate, group, lock, align and distribute elements. Organize content across layers and export the whole document as SVG, PNG, JPEG or PDF.
+- Build editable mind maps and import the common Mermaid mindmap, flowchart and graph subset. Rectangles, circles, diamonds, branch labels, directions and cycles remain ordinary editable elements.
+- Annotate any desktop app with the floating pen. Expand the small launcher, choose a brush, draw over slides or videos, switch to mouse-through mode with Ctrl+Alt+P, then collapse to save and restore the session.
+- Recover work after a restart. Atomic saves, .bak recovery files, per-screen annotation files, file locks and persisted undo/redo history protect local sessions.
 
-<p align="center"><img src=".github/stargazing.png" width="900" alt="MindNotes Pro desktop board with a stargazing plan grouped by when to go, where to go and what to bring" /></p>
+![MindNotes floating pen with brush controls](docs/images/floating-pen.png)
 
-**Try it with text.** Copy the three lines below and press <kbd>Ctrl</kbd> + <kbd>V</kbd> on the canvas. If clipboard access is unavailable, open **文件** on the web or **导出当前画布** in the floating toolbar. Choose **粘贴 Mermaid 代码**, paste the code and select **生成到画布**. You can move the resulting shapes and edit their labels.
+## Shortcuts
 
-```text
-flowchart LR
-  A[Check the sky] --> B{Clear?}
-  B -->|Yes| C[Go stargazing]
-```
+| Action | Default shortcut |
+| --- | --- |
+| Select, pen, eraser, pan, text | V, B, E, H, T |
+| Undo / redo | Ctrl+Z / Ctrl+Y |
+| Save / import / export JSON | Ctrl+S / Ctrl+O / Ctrl+Shift+S |
+| Fit content / reset view | F / 0 |
+| Show or hide the board | Ctrl+Alt+M |
+| Toggle screen annotation | Ctrl+Alt+D |
+| Toggle mouse-through mode | Ctrl+Alt+P |
+| Expand or collapse floating pen | Ctrl+Alt+W |
 
-The importer supports a subset of Mermaid flowcharts and mind maps. Native mind maps grow to the right. Branch folding and `.xmind` files are unsupported.
+All in-app shortcuts can be rebound in Settings.
 
-## From sketch to handout
+## Migration from the original MindNotes Pro
 
-| Task                 | Tools                                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Sketch               | Pen pressure and response, eraser tip and side-button settings on supported tablets, shapes, text and images. |
-| Organize             | Layers, grouping, alignment, locking, snap, grids, five built-in templates and custom templates.              |
-| Annotate a worksheet | Import a background image and choose cover or tile placement.                                                 |
-| Share                | Export the full visible content as transparent PNG, JPEG, PDF or SVG, independent of the current zoom.        |
+In the original app, export a v4 or v5 JSON backup. In Rust MindNotes, choose the document title menu -> 导入 JSON. The source file is never modified. Native session history starts on the first save in the Rust app, so undo history that was already discarded by the old app cannot be reconstructed.
 
-> [!IMPORTANT]
-> **Back up before upgrading or clearing site data.** Choose **文件 → JSON 备份** on the web. On desktop, click each canvas you want to keep and choose **导出当前画布 → JSON 备份** in the floating toolbar. The browser keeps one board per origin in IndexedDB. Desktop data is separate. Importing replaces the current board after validation. There is no account, hosted sync or drawing analytics.
+The current Rust edition is a Windows x64 desktop release. The migration matrix records the remaining platform and hardware work, including per-screen whiteboards, pen-tail eraser support, physical multi-display and tablet validation, installers on other platforms, and code signing.
 
-<details>
-<summary><strong>Run from source and verify a build</strong></summary>
+## Local data and privacy
 
-Use Node.js 22.22.2 or newer and npm.
+By default, data lives in %LOCALAPPDATA%\MindNotes-RS\. Set MINDNOTES_DATA_DIR to use an isolated folder for tests or a portable workflow. The program does not upload board contents. JSON import and export are explicit local actions.
 
-```bash
-git clone https://github.com/11suixing11/mindnotes-pro.git
-cd mindnotes-pro
-npm ci --include=dev
-npm run dev
-```
+The app writes a temporary file, flushes it, and replaces the target. If a board is damaged but its .bak is valid, the damaged original is retained and the backup is restored. A second process cannot overwrite a locked board.
 
-Open [localhost:3000](http://localhost:3000) or use `npm run dev:desktop` to start Vite and Electron together.
+## Build and verify
 
-| Command                                    | Purpose                                                                                 |
-| ------------------------------------------ | --------------------------------------------------------------------------------------- |
-| `npm run check`                            | Lint, type checks, dependency boundaries, unit tests and production web build           |
-| `npx playwright install chromium`          | Install the browser for the first E2E run                                               |
-| `npm run test:e2e`                         | Build and exercise browser workflows                                                    |
-| `npm run test:desktop`                     | Verify native window order, input passthrough and recovery on Windows with PowerShell 7 |
-| `npm run build:desktop -- --publish never` | Package the current platform into `release/`                                            |
+    ./scripts/cargo.ps1 test --all-targets
+    ./scripts/cargo.ps1 fmt --check
+    ./scripts/cargo.ps1 -CargoArguments @('clippy', '--all-targets', '--', '-D', 'warnings')
+    ./scripts/cargo.ps1 build --release --bins --examples
+    ./scripts/smoke-windows.ps1
+    ./scripts/smoke-desktop-windows.ps1
+    ./scripts/smoke-pen-windows.ps1
+    ./scripts/package-windows.ps1
 
-The desktop test uses `temp/desktop-qa/`, briefly moves the pointer and restores it. For unit tests use `NODE_ENV=test`. On Node 26 set `NODE_OPTIONS=--no-experimental-webstorage` to avoid conflicts with jsdom.
+The checked-in scripts prepare the local GNU linker inside .tools/ without changing the system PATH. The verified environment is Windows x64, Rust 1.100.1 and the x86_64-pc-windows-gnu target.
 
-</details>
+## Project layout
 
-<details>
-<summary><strong>Storage, migration and recovery</strong></summary>
+    src/model.rs, geometry.rs, transforms.rs   document model and geometry
+    src/workspace/                             transactions, selection and history
+    src/storage.rs, preferences.rs             atomic persistence, recovery and settings
+    src/templates.rs, mindmap/                 templates, mind maps and Mermaid
+    src/render.rs, svg.rs, export.rs            native rendering and export
+    src/app/                                   board, floating pen and desktop orchestration
+    scripts/                                   reproducible build, smoke and packaging commands
 
-The current database is `mindnotes-pro-v5`. On first use, v5 can read the old v4 database without deleting it. An empty installation can also recover earlier `mindnotes-drawing-data` content when available. JSON import accepts v5 backups and supported legacy formats. Malformed files produce a visible error. Keep a separate backup before replacing a board.
+MindNotes Pro v5.3.0 remains the compatibility reference at the original repository https://github.com/11suixing11/mindnotes-pro. This repository contains the native Rust implementation and is licensed under MIT.
 
-</details>
-
-## Project
-
-[Contributing](CONTRIBUTING.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
