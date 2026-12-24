@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.0.1] - 2026-12-24
+
+- Reproducible Windows packaging now builds the self-contained setup executable alongside the portable ZIP.
+- The installer writes Start menu shortcuts and an uninstall script while preserving local board data.
+
 ## [6.0.0] - 2026-12-24
 
 - First public native Rust desktop release with installer and portable Windows x64 packages.
@@ -419,7 +424,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Basic canvas with undo/redo
 - LocalStorage persistence
 
-[Unreleased]: https://github.com/11suixing11/mindnotes-pro/compare/v6.0.0...HEAD
+[Unreleased]: https://github.com/11suixing11/mindnotes-pro/compare/v6.0.1...HEAD
+[6.0.1]: https://github.com/11suixing11/mindnotes-pro/compare/v6.0.0...v6.0.1
 [6.0.0]: https://github.com/11suixing11/mindnotes-pro/compare/v5.3.0...v6.0.0
 [5.3.0]: https://github.com/11suixing11/mindnotes-pro/compare/v5.2.0...v5.3.0
 [5.2.0]: https://github.com/11suixing11/mindnotes-pro/compare/v5.1.2...v5.2.0
@@ -450,4 +456,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [1.1.2]: https://github.com/11suixing11/mindnotes-pro/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/11suixing11/mindnotes-pro/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/11suixing11/mindnotes-pro/compare/v1.0.0...v1.1.0
+
 
