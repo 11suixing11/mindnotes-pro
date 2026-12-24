@@ -4,6 +4,15 @@ default-run = "mindnotes-rs"
 version = "6.0.0"
 edition = "2024"
 
+[features]
+default = []
+installer = []
+
+[[bin]]
+name = "mindnotes-setup"
+path = "src/bin/mindnotes-setup.rs"
+required-features = ["installer"]
+
 [dependencies]
 arboard = "3.7.0"
 resvg = "0.51.0"

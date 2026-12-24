@@ -3,8 +3,10 @@ param([switch]$SkipBuild)
 $ErrorActionPreference = 'Stop'
 $mindnotesRoot = Split-Path -Parent $PSScriptRoot
 if (-not $SkipBuild) {
-    & "$PSScriptRoot/cargo.ps1" build --release --bins
-    if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
+    & "$PSScriptRoot/cargo.ps1" build --release --bin mindnotes-rs --bin mindnotes-pen
+    if ($LASTEXITCODE -ne 0) { throw 'Release board build failed.' }
+    & "$PSScriptRoot/cargo.ps1" build --release --features installer --bin mindnotes-setup
+    if ($LASTEXITCODE -ne 0) { throw 'Release installer build failed.' }
 }
 $mindnotesStamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $mindnotesName = 'MindNotes-RS-windows-x64-' + $mindnotesStamp
@@ -16,7 +18,7 @@ Copy-Item -LiteralPath (Join-Path $mindnotesRoot 'target/release/mindnotes-pen.e
 foreach ($mindnotesFile in @('README.md','MIGRATION.md','CHANGELOG.md','LICENSE')) { Copy-Item -LiteralPath (Join-Path $mindnotesRoot $mindnotesFile) -Destination $mindnotesPackage }
 $mindnotesPackageImages = Join-Path $mindnotesPackage 'docs/images'
 New-Item -ItemType Directory -Path $mindnotesPackageImages -Force | Out-Null
-foreach ($mindnotesImage in @('whiteboard.png','floating-pen.png')) { Copy-Item -LiteralPath (Join-Path $mindnotesRoot ('docs/images/' + $mindnotesImage)) -Destination $mindnotesPackageImages }
+foreach ($mindnotesImage in @('hero.png','whiteboard.png','floating-pen.png')) { Copy-Item -LiteralPath (Join-Path $mindnotesRoot ('docs/images/' + $mindnotesImage)) -Destination $mindnotesPackageImages }
 Copy-Item -LiteralPath (Join-Path $mindnotesRoot 'examples/sample-board.json') -Destination $mindnotesPackage
 $mindnotesUsage = @'
 MindNotes RS 原生桌面版 · 历史恢复与绘图补齐
@@ -49,4 +51,12 @@ $mindnotesArchive = Join-Path $mindnotesDist ($mindnotesName + '.zip')
 Compress-Archive -LiteralPath $mindnotesPackage -DestinationPath $mindnotesArchive
 $mindnotesHash = (Get-FileHash -LiteralPath $mindnotesArchive -Algorithm SHA256).Hash.ToLowerInvariant()
 Set-Content -LiteralPath ($mindnotesArchive + '.sha256') -Value ($mindnotesHash + '  ' + [IO.Path]::GetFileName($mindnotesArchive)) -Encoding ascii
-[pscustomobject]@{Executable=(Join-Path $mindnotesPackage 'mindnotes-rs.exe'); FloatingPen=(Join-Path $mindnotesPackage 'mindnotes-pen.exe'); Archive=$mindnotesArchive; Bytes=(Get-Item -LiteralPath $mindnotesArchive).Length; SHA256=$mindnotesHash} | Format-List
+$mindnotesReleaseArchive = Join-Path $mindnotesDist 'MindNotes-Pro-6.0.0-windows-x64-portable.zip'
+Copy-Item -LiteralPath $mindnotesArchive -Destination $mindnotesReleaseArchive -Force
+$mindnotesReleaseHash = (Get-FileHash -LiteralPath $mindnotesReleaseArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+Set-Content -LiteralPath ($mindnotesReleaseArchive + '.sha256') -Value ($mindnotesReleaseHash + '  ' + [IO.Path]::GetFileName($mindnotesReleaseArchive)) -Encoding ascii
+$mindnotesInstaller = Join-Path $mindnotesDist 'MindNotes-Pro-6.0.0-windows-x64-setup.exe'
+Copy-Item -LiteralPath (Join-Path $mindnotesRoot 'target/release/mindnotes-setup.exe') -Destination $mindnotesInstaller -Force
+$mindnotesInstallerHash = (Get-FileHash -LiteralPath $mindnotesInstaller -Algorithm SHA256).Hash.ToLowerInvariant()
+Set-Content -LiteralPath ($mindnotesInstaller + '.sha256') -Value ($mindnotesInstallerHash + '  ' + [IO.Path]::GetFileName($mindnotesInstaller)) -Encoding ascii
+[pscustomobject]@{Executable=(Join-Path $mindnotesPackage 'mindnotes-rs.exe'); FloatingPen=(Join-Path $mindnotesPackage 'mindnotes-pen.exe'); Archive=$mindnotesReleaseArchive; Installer=$mindnotesInstaller; Bytes=(Get-Item -LiteralPath $mindnotesReleaseArchive).Length; SHA256=$mindnotesReleaseHash; InstallerSHA256=$mindnotesInstallerHash} | Format-List
