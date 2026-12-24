@@ -107,7 +107,6 @@ use egui::{RichText, Sense, Stroke, Vec2};
 enum Panel {
     Colors,
     More,
-    Clear,
 }
 pub(super) struct FloatingPen {
     pub enabled: bool,
@@ -156,7 +155,6 @@ impl FloatingPen {
                 532.0,
                 match self.panel {
                     None => 78.0,
-                    Some(Panel::Clear) => 168.0,
                     Some(Panel::Colors) => 394.0,
                     Some(_) => 354.0,
                 },
@@ -299,12 +297,7 @@ impl MindNotesApp {
                     match command {
                         Command::Undo => overlay.app.workspace.undo(),
                         Command::Redo => overlay.app.workspace.redo(),
-                        Command::Clear => {
-                            overlay.app.workspace.edit(|d| d.elements.clear());
-                            overlay.app.workspace.selected.clear();
-                            overlay.app.images.clear();
-                            self.floating_pen.panel = None;
-                        }
+                        Command::Clear => overlay.app.clear_canvas(),
                         Command::Png => overlay.app.export_image(crate::export::Format::Png, "png"),
                         Command::Json => overlay.app.export_json(),
                         _ => {}
@@ -530,13 +523,13 @@ impl MindNotesApp {
                                     if design::icon_button(
                                         ui,
                                         Icon::Trash,
-                                        "清空本屏笔迹（可撤销）",
+                                        "一键清屏本屏笔迹（可撤销）",
                                         false,
                                         p,
                                     )
                                     .clicked()
                                     {
-                                        self.floating_pen.panel = Some(Panel::Clear);
+                                        command = Some(Command::Clear);
                                     }
                                     if design::icon_button(ui, Icon::Monitor, "打开白板", false, p)
                                         .clicked()
@@ -579,19 +572,6 @@ impl MindNotesApp {
                                         Panel::Colors => self.pen_colors(ui, p),
                                         Panel::More => {
                                             command = self.pen_more(ui, p).or(command);
-                                        }
-                                        Panel::Clear => {
-                                            ui.label("清空当前屏幕的全部笔迹？清空后仍可撤销。");
-                                            ui.horizontal(|ui| {
-                                                if ui.button("取消").clicked() {
-                                                    self.floating_pen.panel = None;
-                                                }
-                                                if design::pill(ui, None, "清空本屏", true, p)
-                                                    .clicked()
-                                                {
-                                                    command = Some(Command::Clear);
-                                                }
-                                            });
                                         }
                                     }
                                 }

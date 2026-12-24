@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.0.3] - 2026-12-24
+
+- Added one click clear for the main whiteboard and screen annotations.
+- Clear uses the existing undo history and is also available as Ctrl+Shift+Delete.
+- The floating pen trash button now clears the active screen immediately.
+
 ## [6.0.2] - 2026-12-24
 
 - Unified release filenames and package version metadata for the native Rust Windows installer and portable ZIP.
@@ -428,7 +434,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Basic canvas with undo/redo
 - LocalStorage persistence
 
-[Unreleased]: https://github.com/11suixing11/mindnotes-pro/compare/v6.0.2...HEAD
+[Unreleased]: https://github.com/11suixing11/mindnotes-pro/compare/v6.0.3...HEAD
+[6.0.3]: https://github.com/11suixing11/mindnotes-pro/compare/v6.0.2...v6.0.3
 [6.0.2]: https://github.com/11suixing11/mindnotes-pro/compare/v6.0.1...v6.0.2
 [6.0.1]: https://github.com/11suixing11/mindnotes-pro/compare/v6.0.0...v6.0.1
 [6.0.0]: https://github.com/11suixing11/mindnotes-pro/compare/v5.3.0...v6.0.0
@@ -461,6 +468,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [1.1.2]: https://github.com/11suixing11/mindnotes-pro/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/11suixing11/mindnotes-pro/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/11suixing11/mindnotes-pro/compare/v1.0.0...v1.1.0
+
 
 
 

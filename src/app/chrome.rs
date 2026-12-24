@@ -21,6 +21,17 @@ impl MindNotesApp {
                             self.color_controls(ui, p, true);
                             self.size_control(ui, p);
                             self.history_buttons(ui, p);
+                            if design::icon_button(
+                                ui,
+                                Icon::Trash,
+                                "一键清屏本屏笔迹 · 可撤销",
+                                false,
+                                p,
+                            )
+                            .clicked()
+                            {
+                                self.clear_canvas();
+                            }
                             let more = design::icon_button(ui, Icon::More, "更多操作", false, p);
                             egui::Popup::menu(&more).show(|ui| {
                                 self.file_actions(ui);
@@ -126,6 +137,17 @@ impl MindNotesApp {
                             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                                 self.history_buttons(ui, p)
                             });
+                            if design::icon_button(
+                                ui,
+                                Icon::Trash,
+                                "一键清屏画布 · 可撤销",
+                                false,
+                                p,
+                            )
+                            .clicked()
+                            {
+                                self.clear_canvas();
+                            }
                         });
                     });
                 });
@@ -777,14 +799,7 @@ impl MindNotesApp {
                     });
                 });
             if clear {
-                self.workspace.edit(|d| {
-                    d.elements.clear();
-                    d.bg_color = PAPER.into();
-                    d.background_style = Background::Dots;
-                    d.background_image = None;
-                });
-                self.images.clear();
-                self.confirm_clear = false;
+                self.clear_canvas();
             }
             if !open || cancel || ctx.input(|i| i.key_pressed(Key::Escape)) {
                 self.confirm_clear = false;

@@ -954,6 +954,39 @@ mod tests {
         assert_eq!(app.workspace.document.elements.len(), 1);
     }
     #[test]
+    fn one_click_clear_is_undoable_and_keeps_annotation_paper() {
+        let ctx = egui::Context::default();
+        render::configure(&ctx);
+        let mut app = MindNotesApp::from_document(Document::default(), None, String::new());
+        app.workspace.edit(|document| {
+            document.elements = crate::templates::create("kanban", "layer-1").unwrap()
+        });
+        let original = app.workspace.document.clone();
+        app.clear_canvas();
+        assert!(app.workspace.document.elements.is_empty());
+        assert_eq!(app.workspace.document.bg_color, PAPER);
+        app.workspace.undo();
+        assert_eq!(app.workspace.document, original);
+
+        let mut annotation = MindNotesApp::from_document(Document::default(), None, String::new());
+        annotation.annotation = true;
+        annotation.workspace.edit(|document| {
+            document.bg_color = "#123456".into();
+            document.background_style = Background::Grid;
+            document.elements = crate::templates::create("kanban", "layer-1").unwrap();
+        });
+        let paper = annotation.workspace.document.clone();
+        annotation.clear_canvas();
+        assert!(annotation.workspace.document.elements.is_empty());
+        assert_eq!(annotation.workspace.document.bg_color, paper.bg_color);
+        assert_eq!(
+            annotation.workspace.document.background_style,
+            paper.background_style
+        );
+        annotation.workspace.undo();
+        assert_eq!(annotation.workspace.document, paper);
+    }
+    #[test]
     fn layout_rerun_does_not_duplicate_a_single_click_stroke() {
         let ctx = egui::Context::default();
         render::configure(&ctx);

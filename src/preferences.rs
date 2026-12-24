@@ -258,7 +258,7 @@ const ALIASES: [(&str, &str); 4] = [
     ("zoom-in", "="),
     ("zoom-in", "Shift++"),
 ];
-pub const ACTIONS: [(&str, &str, &str); 30] = [
+pub const ACTIONS: [(&str, &str, &str); 31] = [
     ("select", "选择工具", "V"),
     ("pen", "画笔工具", "B"),
     ("eraser", "橡皮工具", "E"),
@@ -275,6 +275,7 @@ pub const ACTIONS: [(&str, &str, &str); 30] = [
     ("all", "全选", "Ctrl+A"),
     ("duplicate", "复制一份", "Ctrl+D"),
     ("delete", "删除", "Delete"),
+    ("clear", "一键清屏", "Ctrl+Shift+Delete"),
     ("group", "组合", "Ctrl+G"),
     ("ungroup", "取消组合", "Ctrl+Shift+G"),
     ("lock", "锁定所选", "Ctrl+L"),

@@ -1,6 +1,23 @@
 use super::*;
 use crate::{export::Format, transforms::Align};
 impl MindNotesApp {
+    pub(super) fn clear_canvas(&mut self) {
+        self.finish_gesture();
+        let reset_paper = !self.annotation;
+        self.workspace.edit(|document| {
+            document.elements.clear();
+            if reset_paper {
+                document.bg_color = PAPER.into();
+                document.background_style = Background::Dots;
+                document.background_image = None;
+            }
+        });
+        self.workspace.selected.clear();
+        self.images.clear();
+        self.confirm_clear = false;
+        self.notice = "已清屏，可用 Ctrl+Z 撤销。".into();
+    }
+
     pub(super) fn erase(&mut self, start: Point, end: Point) {
         let radius = self.eraser_radius / self.view.zoom;
         if self.partial_eraser {

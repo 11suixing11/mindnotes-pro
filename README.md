@@ -20,11 +20,11 @@ MindNotes keeps drawing, editable diagrams, presentations and screen ink in one 
 
 ### Windows installer
 
-Download MindNotes-Pro-6.0.2-windows-x64-setup.exe, run it, and choose whether to create Start menu and desktop shortcuts. The installer adds the whiteboard and floating pen entries, registers an uninstaller, and keeps your boards when you remove the program.
+Download MindNotes-Pro-6.0.3-windows-x64-setup.exe, run it, and choose whether to create Start menu and desktop shortcuts. The installer adds the whiteboard and floating pen entries, registers an uninstaller, and keeps your boards when you remove the program.
 
 ### Portable edition
 
-Download MindNotes-Pro-6.0.2-windows-x64-portable.zip, extract it anywhere, and run mindnotes-rs.exe. mindnotes-pen.exe opens the floating pen directly. No Node.js, browser, Rust toolchain or administrator rights are needed.
+Download MindNotes-Pro-6.0.3-windows-x64-portable.zip, extract it anywhere, and run mindnotes-rs.exe. mindnotes-pen.exe opens the floating pen directly. No Node.js, browser, Rust toolchain or administrator rights are needed.
 
 ## What you can do
 
@@ -44,6 +44,7 @@ Download MindNotes-Pro-6.0.2-windows-x64-portable.zip, extract it anywhere, and 
 | Select, pen, eraser, pan, text | V, B, E, H, T |
 | Undo / redo | Ctrl+Z / Ctrl+Y |
 | Save / import / export JSON | Ctrl+S / Ctrl+O / Ctrl+Shift+S |
+| Clear the current canvas | Ctrl+Shift+Delete |
 | Fit content / reset view | F / 0 |
 | Show or hide the board | Ctrl+Alt+M |
 | Toggle screen annotation | Ctrl+Alt+D |

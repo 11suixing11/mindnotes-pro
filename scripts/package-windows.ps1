@@ -1,5 +1,5 @@
 # Build a self-contained portable directory and ZIP. No user data is packaged.
-param([switch]$SkipBuild, [string]$Version = '6.0.2')
+param([switch]$SkipBuild, [string]$Version = '6.0.3')
 $ErrorActionPreference = 'Stop'
 $mindnotesRoot = Split-Path -Parent $PSScriptRoot
 if (-not $SkipBuild) {
@@ -38,6 +38,7 @@ MindNotes RS 原生桌面版 · 历史恢复与绘图补齐
 文字菜单支持中英文粗体；Mermaid 导入保留常用节点形状、分支标签与布局方向。
 桌面批注：右上角显示器图标选择屏幕并开启。Ctrl+Alt+P 切换穿透，独立悬浮栏可恢复输入。
 Ctrl+Alt+M 显示 / 收起白板；Ctrl+Alt+D 开关批注；托盘可恢复窗口或保存退出。
+点击工具栏垃圾桶可一键清屏，清屏后可以用 Ctrl+Z 撤销；键盘快捷键为 Ctrl+Shift+Delete。
 
 日常数据默认保存在本机用户目录的 MindNotes-RS 文件夹中，不保存在此 ZIP。
 换电脑前请分别导出白板和各屏批注的 JSON。导入不会修改原来的备份文件。

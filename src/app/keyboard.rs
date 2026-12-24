@@ -98,6 +98,7 @@ impl MindNotesApp {
                 self.result(result, "");
             }
             "delete" => self.workspace.delete_selection(),
+            "clear" => self.clear_canvas(),
             "group" => self.workspace.group(false),
             "ungroup" => self.workspace.group(true),
             "lock" => self.workspace.lock_selected(),
