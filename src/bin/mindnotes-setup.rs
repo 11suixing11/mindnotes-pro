@@ -62,7 +62,10 @@ fn install() -> Result<(), Box<dyn std::error::Error>> {
     );
     let registry = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\MindNotes Pro";
     for (name, value) in [
-        ("DisplayName", "MindNotes Pro 6.0.0"),
+        (
+            "DisplayName",
+            concat!("MindNotes Pro ", env!("CARGO_PKG_VERSION")),
+        ),
         ("UninstallString", uninstall.as_str()),
     ] {
         let status = Command::new("reg.exe")

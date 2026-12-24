@@ -1,5 +1,5 @@
 # Build a self-contained portable directory and ZIP. No user data is packaged.
-param([switch]$SkipBuild)
+param([switch]$SkipBuild, [string]$Version = '6.0.2')
 $ErrorActionPreference = 'Stop'
 $mindnotesRoot = Split-Path -Parent $PSScriptRoot
 if (-not $SkipBuild) {
@@ -51,11 +51,11 @@ $mindnotesArchive = Join-Path $mindnotesDist ($mindnotesName + '.zip')
 Compress-Archive -LiteralPath $mindnotesPackage -DestinationPath $mindnotesArchive
 $mindnotesHash = (Get-FileHash -LiteralPath $mindnotesArchive -Algorithm SHA256).Hash.ToLowerInvariant()
 Set-Content -LiteralPath ($mindnotesArchive + '.sha256') -Value ($mindnotesHash + '  ' + [IO.Path]::GetFileName($mindnotesArchive)) -Encoding ascii
-$mindnotesReleaseArchive = Join-Path $mindnotesDist 'MindNotes-Pro-6.0.0-windows-x64-portable.zip'
+$mindnotesReleaseArchive = Join-Path $mindnotesDist ('MindNotes-Pro-' + $Version + '-windows-x64-portable.zip')
 Copy-Item -LiteralPath $mindnotesArchive -Destination $mindnotesReleaseArchive -Force
 $mindnotesReleaseHash = (Get-FileHash -LiteralPath $mindnotesReleaseArchive -Algorithm SHA256).Hash.ToLowerInvariant()
 Set-Content -LiteralPath ($mindnotesReleaseArchive + '.sha256') -Value ($mindnotesReleaseHash + '  ' + [IO.Path]::GetFileName($mindnotesReleaseArchive)) -Encoding ascii
-$mindnotesInstaller = Join-Path $mindnotesDist 'MindNotes-Pro-6.0.0-windows-x64-setup.exe'
+$mindnotesInstaller = Join-Path $mindnotesDist ('MindNotes-Pro-' + $Version + '-windows-x64-setup.exe')
 Copy-Item -LiteralPath (Join-Path $mindnotesRoot 'target/release/mindnotes-setup.exe') -Destination $mindnotesInstaller -Force
 $mindnotesInstallerHash = (Get-FileHash -LiteralPath $mindnotesInstaller -Algorithm SHA256).Hash.ToLowerInvariant()
 Set-Content -LiteralPath ($mindnotesInstaller + '.sha256') -Value ($mindnotesInstallerHash + '  ' + [IO.Path]::GetFileName($mindnotesInstaller)) -Encoding ascii
