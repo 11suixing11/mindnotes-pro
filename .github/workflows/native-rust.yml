@@ -1,0 +1,43 @@
+name: Native Rust
+
+on:
+  push:
+    branches: [main, ci/windows-native-rust]
+  pull_request:
+    branches: [main]
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-windows-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Rust Windows
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up stable Rust for Windows x64
+        run: rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal --component rustfmt,clippy --no-self-update
+      - name: Check formatting
+        run: cargo +stable-x86_64-pc-windows-msvc fmt --all -- --check
+      - name: Run Clippy
+        run: cargo +stable-x86_64-pc-windows-msvc clippy --locked --all-targets -- -D warnings
+      - name: Test all targets
+        run: cargo +stable-x86_64-pc-windows-msvc test --locked --all-targets
+      - name: Build the whiteboard, pen and examples
+        run: cargo +stable-x86_64-pc-windows-msvc build --locked --release --bins --examples
+      # The installer embeds the two release binaries from the preceding step.
+      - name: Build the Windows installer
+        run: cargo +stable-x86_64-pc-windows-msvc build --locked --release --features installer --bin mindnotes-setup
