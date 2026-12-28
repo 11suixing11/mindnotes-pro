@@ -1,105 +1,4 @@
 //! A native, independent pen launcher and compact screen-annotation dock.
-#[cfg(test)]
-mod tests {
-    use super::*;
-    fn session() -> (MindNotesApp, PathBuf) {
-        let dir = std::env::temp_dir().join(format!("mindnotes-pen-{}", new_id()));
-        let mut app = MindNotesApp::from_document(
-            Document::default(),
-            Some(Store::new(dir.join("board.json"))),
-            String::new(),
-        );
-        app.displays.push(super::super::overlays::Display {
-            index: 0,
-            key: "screen".into(),
-            label: "test".into(),
-            selected: true,
-            connected: true,
-        });
-        app.pen_command(Command::Expand);
-        (app, dir)
-    }
-    #[test]
-    fn all_pen_brushes_remain_independent_and_survive_new_sessions() {
-        let (mut root, dir) = session();
-        for (brush, _) in crate::brushes::PRESETS {
-            root.preferences.floating_pen.brush = brush.into();
-            root.sync_pen_style();
-            assert_eq!(root.overlays[0].app.brush, brush);
-            assert_eq!(root.brush, "pen");
-        }
-        root.preferences.floating_pen.brush = "pencil".into();
-        root.save_preferences();
-        let saved = crate::preferences::Preferences::load(&dir.join("preferences.json")).unwrap();
-        root.apply_preferences(saved);
-        root.pen_command(Command::Tool(Tool::Pen));
-        assert_eq!(root.overlays[0].app.brush, "pencil");
-        root.pen_command(Command::Highlighter);
-        assert_eq!(root.overlays[0].app.brush, "highlighter");
-        root.pen_command(Command::Tool(Tool::Pen));
-        assert_eq!(root.overlays[0].app.brush, "pen");
-        root.overlays.clear();
-        std::fs::remove_dir_all(dir).unwrap();
-    }
-    #[test]
-    fn collapse_checkpoints_ink_clear_is_undoable_and_board_tools_are_independent() {
-        let (mut root, dir) = session();
-        let board_ink = root.ink;
-        root.preferences.floating_pen.color = "#e5484d".into();
-        root.pen_command(Command::Highlighter);
-        assert!(root.overlays.iter().all(|o| !o.pass));
-        assert_eq!(root.overlays[0].app.brush, "highlighter");
-        assert_eq!(root.ink, board_ink);
-        root.overlays[0]
-            .app
-            .workspace
-            .edit(|d| d.elements = crate::templates::create("kanban", "layer-1").unwrap());
-        let expected = root.overlays[0].app.workspace.document.elements.len();
-        root.pen_command(Command::Collapse);
-        assert!(root.floating_pen.collapsed);
-        assert!(root.overlays[0].pass);
-        assert_eq!(
-            storage::read_document(&dir.join("annotation-screen.json"))
-                .unwrap()
-                .elements
-                .len(),
-            expected
-        );
-        root.pen_command(Command::Expand);
-        root.pen_command(Command::Clear);
-        assert!(root.overlays[0].app.workspace.document.elements.is_empty());
-        root.pen_command(Command::Undo);
-        assert_eq!(
-            root.overlays[0].app.workspace.document.elements.len(),
-            expected
-        );
-        assert!(root.workspace.document.elements.is_empty());
-        root.overlays.clear();
-        std::fs::remove_dir_all(dir).unwrap();
-    }
-    #[test]
-    fn failed_save_or_live_text_blocks_collapse_and_offscreen_launcher_is_recovered() {
-        let (mut root, dir) = session();
-        root.overlays[0].app.store = None;
-        root.overlays[0].app.workspace.mark_dirty();
-        root.pen_command(Command::Collapse);
-        assert!(!root.floating_pen.collapsed);
-        assert!(!root.overlays[0].pass);
-        root.overlays[0].app.workspace.mark_saved();
-        root.overlays[0].app.open_text(None, [1.0, 2.0]);
-        root.pen_command(Command::Collapse);
-        assert!(!root.floating_pen.collapsed);
-        root.floating_pen.monitors =
-            vec![Rect::from_min_size(Pos2::ZERO, egui::vec2(1280.0, 720.0))];
-        let pos = root.floating_pen.clamp_position(Some([99000.0, -99000.0]));
-        assert!(
-            root.floating_pen.monitors[0]
-                .contains_rect(Rect::from_min_size(pos, root.floating_pen.size()))
-        );
-        root.overlays.clear();
-        std::fs::remove_dir_all(dir).unwrap();
-    }
-}
 use super::*;
 use crate::ui::{self as design, Icon, Palette};
 use egui::{RichText, Sense, Stroke, Vec2};
@@ -791,5 +690,107 @@ impl MindNotesApp {
                 });
             });
         command
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn session() -> (MindNotesApp, PathBuf) {
+        let dir = std::env::temp_dir().join(format!("mindnotes-pen-{}", new_id()));
+        let mut app = MindNotesApp::from_document(
+            Document::default(),
+            Some(Store::new(dir.join("board.json"))),
+            String::new(),
+        );
+        app.displays.push(super::super::overlays::Display {
+            index: 0,
+            key: "screen".into(),
+            label: "test".into(),
+            selected: true,
+            connected: true,
+        });
+        app.pen_command(Command::Expand);
+        (app, dir)
+    }
+    #[test]
+    fn all_pen_brushes_remain_independent_and_survive_new_sessions() {
+        let (mut root, dir) = session();
+        for (brush, _) in crate::brushes::PRESETS {
+            root.preferences.floating_pen.brush = brush.into();
+            root.sync_pen_style();
+            assert_eq!(root.overlays[0].app.brush, brush);
+            assert_eq!(root.brush, "pen");
+        }
+        root.preferences.floating_pen.brush = "pencil".into();
+        root.save_preferences();
+        let saved = crate::preferences::Preferences::load(&dir.join("preferences.json")).unwrap();
+        root.apply_preferences(saved);
+        root.pen_command(Command::Tool(Tool::Pen));
+        assert_eq!(root.overlays[0].app.brush, "pencil");
+        root.pen_command(Command::Highlighter);
+        assert_eq!(root.overlays[0].app.brush, "highlighter");
+        root.pen_command(Command::Tool(Tool::Pen));
+        assert_eq!(root.overlays[0].app.brush, "pen");
+        root.overlays.clear();
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn collapse_checkpoints_ink_clear_is_undoable_and_board_tools_are_independent() {
+        let (mut root, dir) = session();
+        let board_ink = root.ink;
+        root.preferences.floating_pen.color = "#e5484d".into();
+        root.pen_command(Command::Highlighter);
+        assert!(root.overlays.iter().all(|o| !o.pass));
+        assert_eq!(root.overlays[0].app.brush, "highlighter");
+        assert_eq!(root.ink, board_ink);
+        root.overlays[0]
+            .app
+            .workspace
+            .edit(|d| d.elements = crate::templates::create("kanban", "layer-1").unwrap());
+        let expected = root.overlays[0].app.workspace.document.elements.len();
+        root.pen_command(Command::Collapse);
+        assert!(root.floating_pen.collapsed);
+        assert!(root.overlays[0].pass);
+        assert_eq!(
+            storage::read_document(&dir.join("annotation-screen.json"))
+                .unwrap()
+                .elements
+                .len(),
+            expected
+        );
+        root.pen_command(Command::Expand);
+        root.pen_command(Command::Clear);
+        assert!(root.overlays[0].app.workspace.document.elements.is_empty());
+        root.pen_command(Command::Undo);
+        assert_eq!(
+            root.overlays[0].app.workspace.document.elements.len(),
+            expected
+        );
+        assert!(root.workspace.document.elements.is_empty());
+        root.overlays.clear();
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn failed_save_or_live_text_blocks_collapse_and_offscreen_launcher_is_recovered() {
+        let (mut root, dir) = session();
+        root.overlays[0].app.store = None;
+        root.overlays[0].app.workspace.mark_dirty();
+        root.pen_command(Command::Collapse);
+        assert!(!root.floating_pen.collapsed);
+        assert!(!root.overlays[0].pass);
+        root.overlays[0].app.workspace.mark_saved();
+        root.overlays[0].app.open_text(None, [1.0, 2.0]);
+        root.pen_command(Command::Collapse);
+        assert!(!root.floating_pen.collapsed);
+        root.floating_pen.monitors =
+            vec![Rect::from_min_size(Pos2::ZERO, egui::vec2(1280.0, 720.0))];
+        let pos = root.floating_pen.clamp_position(Some([99000.0, -99000.0]));
+        assert!(
+            root.floating_pen.monitors[0]
+                .contains_rect(Rect::from_min_size(pos, root.floating_pen.size()))
+        );
+        root.overlays.clear();
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

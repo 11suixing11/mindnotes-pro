@@ -1,91 +1,6 @@
 //! Native transparent canvases and a separate toolbar which stays interactive during passthrough.
 use super::*;
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn all_screens_checkpoint_even_if_another_screen_fails_and_live_edit_blocks_close() {
-        let dir = std::env::temp_dir().join(format!("mindnotes-overlays-{}", new_id()));
-        let mut root = MindNotesApp::from_document(Document::default(), None, String::new());
-        let mut failed = MindNotesApp::from_document(Document::default(), None, String::new());
-        failed.workspace.mark_dirty();
-        let mut saved = MindNotesApp::from_document(
-            Document::default(),
-            Some(Store::new(dir.join("good.json"))),
-            String::new(),
-        );
-        saved.workspace.edit(|d| d.title = "独立屏幕".into());
-        for (index, app) in [failed, saved].into_iter().enumerate() {
-            root.overlays.push(Overlay {
-                display: Display {
-                    index,
-                    key: index.to_string(),
-                    label: index.to_string(),
-                    selected: true,
-                    connected: true,
-                },
-                app: Box::new(app),
-                pass: false,
-            });
-        }
-        assert!(!root.checkpoint_overlays());
-        assert_eq!(
-            storage::read_document(&dir.join("good.json"))
-                .unwrap()
-                .title,
-            "独立屏幕"
-        );
-        assert!(!root.overlays[1].app.workspace.dirty());
-        root.overlays[1].app.open_text(None, [1.0, 1.0]);
-        assert!(!root.overlays[1].app.checkpoint());
-        root.close_annotations(|_| true);
-        assert_eq!(
-            root.overlays.len(),
-            2,
-            "failed saves and uncommitted text must keep their windows"
-        );
-        std::fs::remove_dir_all(dir).unwrap();
-    }
-    #[test]
-    fn each_screen_reloads_its_own_document_and_remains_transparent() {
-        let dir = std::env::temp_dir().join(format!("mindnotes-screens-{}", new_id()));
-        let mut root = MindNotesApp::from_document(
-            Document::default(),
-            Some(Store::new(dir.join("board.json"))),
-            String::new(),
-        );
-        root.displays = (0..2)
-            .map(|index| Display {
-                index,
-                key: format!("screen-{index}"),
-                label: index.to_string(),
-                selected: true,
-                connected: true,
-            })
-            .collect();
-        root.toggle_annotations();
-        for (i, o) in root.overlays.iter_mut().enumerate() {
-            o.app.workspace.edit(|d| d.title = format!("屏幕内容{i}"));
-        }
-        root.toggle_passthrough();
-        assert!(root.overlays.iter().all(|o| o.pass));
-        root.toggle_annotations();
-        assert!(root.overlays.is_empty());
-        root.toggle_annotations();
-        for (i, o) in root.overlays.iter_mut().enumerate() {
-            assert!(o.app.annotation);
-            assert_eq!(o.app.workspace.document.title, format!("屏幕内容{i}"));
-            assert!(o.app.workspace.can_undo());
-            o.app.workspace.undo();
-            assert_eq!(o.app.workspace.document.title, Document::default().title);
-            o.app.workspace.redo();
-            assert_eq!(o.app.workspace.document.title, format!("屏幕内容{i}"));
-        }
-        root.overlays.clear();
-        std::fs::remove_dir_all(dir).unwrap();
-    }
-}
 #[derive(Clone, Debug)]
 pub(super) struct Display {
     pub index: usize,
@@ -437,5 +352,91 @@ impl MindNotesApp {
             ui.close();
         }
         ui.weak("每屏独立保存；穿透时悬浮栏仍可操作。");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn all_screens_checkpoint_even_if_another_screen_fails_and_live_edit_blocks_close() {
+        let dir = std::env::temp_dir().join(format!("mindnotes-overlays-{}", new_id()));
+        let mut root = MindNotesApp::from_document(Document::default(), None, String::new());
+        let mut failed = MindNotesApp::from_document(Document::default(), None, String::new());
+        failed.workspace.mark_dirty();
+        let mut saved = MindNotesApp::from_document(
+            Document::default(),
+            Some(Store::new(dir.join("good.json"))),
+            String::new(),
+        );
+        saved.workspace.edit(|d| d.title = "独立屏幕".into());
+        for (index, app) in [failed, saved].into_iter().enumerate() {
+            root.overlays.push(Overlay {
+                display: Display {
+                    index,
+                    key: index.to_string(),
+                    label: index.to_string(),
+                    selected: true,
+                    connected: true,
+                },
+                app: Box::new(app),
+                pass: false,
+            });
+        }
+        assert!(!root.checkpoint_overlays());
+        assert_eq!(
+            storage::read_document(&dir.join("good.json"))
+                .unwrap()
+                .title,
+            "独立屏幕"
+        );
+        assert!(!root.overlays[1].app.workspace.dirty());
+        root.overlays[1].app.open_text(None, [1.0, 1.0]);
+        assert!(!root.overlays[1].app.checkpoint());
+        root.close_annotations(|_| true);
+        assert_eq!(
+            root.overlays.len(),
+            2,
+            "failed saves and uncommitted text must keep their windows"
+        );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn each_screen_reloads_its_own_document_and_remains_transparent() {
+        let dir = std::env::temp_dir().join(format!("mindnotes-screens-{}", new_id()));
+        let mut root = MindNotesApp::from_document(
+            Document::default(),
+            Some(Store::new(dir.join("board.json"))),
+            String::new(),
+        );
+        root.displays = (0..2)
+            .map(|index| Display {
+                index,
+                key: format!("screen-{index}"),
+                label: index.to_string(),
+                selected: true,
+                connected: true,
+            })
+            .collect();
+        root.toggle_annotations();
+        for (i, o) in root.overlays.iter_mut().enumerate() {
+            o.app.workspace.edit(|d| d.title = format!("屏幕内容{i}"));
+        }
+        root.toggle_passthrough();
+        assert!(root.overlays.iter().all(|o| o.pass));
+        root.toggle_annotations();
+        assert!(root.overlays.is_empty());
+        root.toggle_annotations();
+        for (i, o) in root.overlays.iter_mut().enumerate() {
+            assert!(o.app.annotation);
+            assert_eq!(o.app.workspace.document.title, format!("屏幕内容{i}"));
+            assert!(o.app.workspace.can_undo());
+            o.app.workspace.undo();
+            assert_eq!(o.app.workspace.document.title, Document::default().title);
+            o.app.workspace.redo();
+            assert_eq!(o.app.workspace.document.title, format!("屏幕内容{i}"));
+        }
+        root.overlays.clear();
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }
